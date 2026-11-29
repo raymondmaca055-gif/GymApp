@@ -7,7 +7,7 @@ const jwt = require('jsonwebtoken');
 
 
 // Import your Member model from models.js
-const { Member } = require('./models');
+const { Member, Attendance } = require('./models');
 
 // FIXED: stop right away if a needed secret is missing.
 // Without JWT_SECRET, every login would fail with a confusing server error.
@@ -21,6 +21,12 @@ for (const name of ['MONGO_URI', 'JWT_SECRET']) {
 const app = express();
 
 app.use(express.json());
+app.use((req, res, next) => {
+    const p = req.path.toLowerCase();
+    const blocked = ['/server.js', '/models.js', '/package.json', '/package-lock.json', '/readme.md'];
+    if (blocked.includes(p) || p.startsWith('/node_modules')) return res.status(404).end();
+    next();
+});
 app.use(express.static(__dirname));
 console.log("Serving files from:", __dirname);
 
@@ -157,7 +163,83 @@ if (!user) {
         res.status(500).json({ message: 'Server error during login.' });
     }
 });
+function todayManila() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }); // "2026-11-29"
+}
 
+function addDays(dateText, days) {
+    const d = new Date(dateText + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+}
+
+async function authRequired(req, res, next) {
+    try {
+        const header = req.headers.authorization || '';
+        const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+        if (!token) return res.status(401).json({ message: 'Please log in.' });
+
+        let payload;
+        try {
+            payload = jwt.verify(token, process.env.JWT_SECRET);
+        } catch {
+            return res.status(401).json({ message: 'Session expired. Please log in again.' });
+        }
+
+        const user = await Member.findById(payload.id);   // role is read fresh from the database
+        if (!user || user.isActive === false) {
+            return res.status(401).json({ message: 'Account not available.' });
+        }
+        req.user = user;
+        next();
+    } catch (error) {
+        console.error('Auth error:', error);
+        res.status(500).json({ message: 'Server error.' });
+    }
+}
+
+function adminOnly(req, res, next) {
+    if (req.user.role !== 'admin') return res.status(403).json({ message: 'Admins only.' });
+    next();
+}
+
+app.get('/api/admin/dashboard', authRequired, adminOnly, async (req, res) => {
+    try {
+        const today = todayManila();
+        const rangeStart = new Date(today + 'T00:00:00+08:00');
+        const rangeEnd = new Date(addDays(today, 7) + 'T23:59:59.999+08:00');
+
+        const expiringFilter = {
+            role: 'member',
+            isActive: { $ne: false },
+            membershipExpiry: { $gte: rangeStart, $lte: rangeEnd }
+        };
+
+        const [insideNow, visitsToday, expiringCount, expiringMembers, visits] = await Promise.all([
+            Attendance.countDocuments({ date: today, timeOut: null }),
+            Attendance.countDocuments({ date: today }),
+            Member.countDocuments(expiringFilter),
+            Member.find(expiringFilter).select('name membershipExpiry').sort({ membershipExpiry: 1 }).limit(10),
+            Attendance.find({ date: today }).populate('memberId', 'name').sort({ timeIn: -1 })
+        ]);
+
+        res.json({
+            insideNow,
+            visitsToday,
+            expiringCount,
+            expiringSoon: expiringMembers.map(m => ({ id: m._id, name: m.name, expiry: m.membershipExpiry })),
+            todaysAttendance: visits.map(v => ({
+                id: v._id,
+                name: v.memberId ? v.memberId.name : '(unknown member)',
+                timeIn: v.timeIn,
+                timeOut: v.timeOut || null
+            }))
+        });
+    } catch (error) {
+        console.error('Dashboard error:', error);
+        res.status(500).json({ message: 'Server error loading the dashboard.' });
+    }
+});
 // FIXED: connect to the database first, and only then start listening
 const PORT = process.env.PORT || 3000;
 
