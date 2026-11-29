@@ -78,6 +78,53 @@
         </nav>
      </aside>
 
+     <main class="members-content">
+        <header class="members-header">
+            <h1>Members</h1>
+        </header>
+
+         <!-----Search bar-->
+     <section class="search-container">
+        <div class="search-bar">
+             <span class="material-symbols-rounded">Search</span>
+             <input type="text" id="add-member" placeholder="Search Member">
+        </div>
+        
+
+     </section>
+
+        <section class="members-table">
+            <!---LEft Panel to-->
+            <div class="panel-inside">
+                <h3>Today's Attendance</h3>
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Expiry</th>
+                            <th>Status</th>
+
+                        </tr>
+                    </thead>
+                    
+                    <tbody id="members-attendance">
+                        <!---List will indicate using js and database--->
+                    </tbody>
+                </table>
+                <h3 class="value" id="expiringMemberNumbers">Member name <!---number inside using database and js---> </h3>
+                
+            </div>
+            
+
+
+        </section>
+
+
+
+
+
+     </main>
+
 
 
     <script src="script.js" defer></script>

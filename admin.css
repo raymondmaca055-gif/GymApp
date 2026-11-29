@@ -186,3 +186,33 @@ body.user-dashboard {
   font-size: 1.37rem;
 }
 
+
+/* Cinenter ko lang tsaka inalign para hindi nakakalito */
+/* ADMIN DASHBOARD */
+.admin-board {
+  margin-left: 250px;
+  padding: 20px;
+}
+
+.search-container,
+.content,
+.left-panel {
+  display: flex;
+  gap: 20px;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.content > div,
+.panel-inside {
+  flex: 1;
+}
+
+.attendance-table {
+  width: 100%;
+  text-align: left;
+}
