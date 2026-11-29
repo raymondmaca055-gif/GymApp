@@ -11,7 +11,9 @@ const memberSchema = new mongoose.Schema({
     heightCm: { type: Number },
     weightKg: { type: Number },
     membershipStart: { type: Date, default: Date.now },
-    membershipExpiry: { type: Date }
+    membershipExpiry: { type: Date },
+    isActive: { type: Boolean, default: true },            // NEW
+    mustChangePassword: { type: Boolean, default: false }  // NEW
 });
 
 // 2. ATTENDANCE COLLECTION ('attendance')

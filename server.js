@@ -115,6 +115,15 @@ app.post('/api/login', async (req, res) => {
 
         // 1. Find the user by email
         const user = await Member.findOne({ email });
+        console.log("Looking for:", email);
+
+if (!user) {
+    console.log("Result: no account found with that email");
+} else if (user.isActive === false) {
+    console.log("Result:", user.email, "is DEACTIVATED, login will be rejected");
+} else {
+    console.log("Result:", user.email, "is ACTIVE");
+}
         // FIXED: deactivated accounts cannot log in
         // (=== false, so old documents without the isActive field still work)
         if (!user || user.isActive === false) {
