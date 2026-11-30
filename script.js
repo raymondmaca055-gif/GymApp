@@ -20,7 +20,7 @@ if (loginForm) {
         event.preventDefault();
 
         const email = emailInput.value.trim();
-        const password = passwordInput.value;
+        const password = passwordInput.value;                                                       
 
         try {
             const response = await fetch("http://localhost:3000/api/login", {
