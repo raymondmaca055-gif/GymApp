@@ -76,9 +76,78 @@
                 </li>
             </ul>        
         </nav>
-     </aside>
+     </aside>   
+               <!----Inside of admindashboard-->
 
+     <main class="attendance-board">
+        <header>
+            <h1>Attendance</h1>
+        </header>
+    
+     <!-----Search bar-->
+     <section class="search-container">
+        <div class="search-bar">
+             <span class="material-symbols-rounded">Search</span>
+             <input type="text" id="add-member" placeholder="Search Member">
+        </div>
+        <button type="button" class="btn-member" id="add-member">Search Member</button>
+     </section>
+
+     <!----Inside, Visits and Expiring in 7 days Container-->
+     <section class="content">
+        <div class="visit-inside">
+            <span class="label">Visits</span>
+            <h2 class="value" id="visitTodayNumbers"> 00<!---number inside using database and js---> <h2>
+        </div>
+
+        <div class="stat-inside">
+            <span class="label">inside</span>
+            <h2 class="value" id="insideNowNumbers"> 01<!---number inside using database and js---> <h2>
+        </div>
+
+        <div class="stat-closed">
+            <span class="label">Auto Closed</span>
+            <h2 class="value" id="autoClosed">02 <!---number inside using database and js---> <h2>
+        </div>
+        </section>
+
+          <section class="members-table">
+            <!---LEft Panel to-->
+            <div class="panel-inside">
+              
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Time In</th>
+                            <th>Time out</th>
+                            <th>Length</th>
+                            <th>Note</th>
+
+                        </tr>
+                    </thead>
+                    
+                    <tbody id="members-attendance">
+                        <!---List will indicate using js and database--->
+                    
+                    <tr>
+                        <td>
+                        <span>Member Name</span>
+                        </td>
+                        <td> 6:02 PM</td>
+                        <td> still inside</td>
+                        <td> --</td>
+                        <td><span class="active">auto-closed</span></td>
+                       
+                        </tr>
+                    </tbody>
+                </table>
+
+                
+            </div>
+        </section>
 
 
     <script src="script.js" defer></script>
+    
 </body>

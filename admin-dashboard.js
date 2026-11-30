@@ -10,6 +10,9 @@ const expiringCountEl = document.getElementById('expiringMemberNumbers');
 const expiringListEl  = document.getElementById('expiringList');
 const attendanceBodyEl = document.getElementById('members-attendance');
 
+
+
+
 // 2. The server sends exact moments (UTC). The browser shows them in Philippine time.
 function formatTime(iso) {
     return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });

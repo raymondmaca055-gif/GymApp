@@ -83,12 +83,15 @@
             <h1>Members</h1>
         </header>
 
+           
          <!-----Search bar-->
      <section class="search-container">
         <div class="search-bar">
              <span class="material-symbols-rounded">Search</span>
              <input type="text" id="add-member" placeholder="Search Member">
         </div>
+
+        
         
 
      </section>
@@ -96,7 +99,7 @@
         <section class="members-table">
             <!---LEft Panel to-->
             <div class="panel-inside">
-                <h3>Today's Attendance</h3>
+              
                 <table class="attendance-table">
                     <thead>
                         <tr>
@@ -109,18 +112,149 @@
                     
                     <tbody id="members-attendance">
                         <!---List will indicate using js and database--->
+                    
+                    <tr>
+                        <td>
+                        <span>Member Name</span>
+                        </td>
+                        <td> Dec 1 </td>
+                        <td><span class="active">Active</span></td>
+                        <td>
+                            <button type="button">Edit</button>
+                            <button type="button">Renew</button>
+                        </td>
+                        </tr>
                     </tbody>
                 </table>
-                <h3 class="value" id="expiringMemberNumbers">Member name <!---number inside using database and js---> </h3>
-                
+
+                <div class="noter">
+                    <p id="note-table">A small photo sits in each row. Page 1 of 3.</p>
+                </div>
             </div>
+        </section>
+        
+
+
+        <!----Right Panel Add and edit memeber-->
+        <section class="panel-add">
+             <h3>Add / edit member</h3>
+
+             <!-----Adding Photo-->
+              <form id="member">
+                <div class="photo-upload">
+                   <label for="member-photo">Photo</label>
+                <input type="file" id="photoInput" accept="image/*">
+                </div>
+
+
+                <!-----Member NAME-->
+                <div class="member-name">
+                     <label for="password">Name</label>
+                <input
+                    type="name"
+                    id="name"
+                    name="name"
+                    autocomplete="current-name"
+                    required>
+                </div>
+
+                <!-----Email-->
+                  <div class="e-mail-member">   
+                <label for="e-mail">Email</label>
+                <!-- CHANGED: autocomplete is "username" so password managers pair it with the password -->
+                <input
+                    type="e-mail"
+                    id="e-mail"
+                    name="e-mail" 
+                    required>
+            </div>
+
+                <!----Birthdate-->
+              <div class="birthday-input">   
+                <label for="email">Birthdate</label>
+                
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    required>
+            </div>
+
+                <!----Height(cm)---->
+            <div class="height-input">   
+                <label for="height">Height(cm)</label>
+                
+                <input
+                    type="height"
+                    id="height"
+                    name="height"
+                    required>
+            </div>
+
+                <!-----Date Start-->
+             <div class="date-input">   
+                <label for="start">Start Date</label>
+                
+                <input
+                    type="date-start"
+                    id="date-start"
+                    name="date-start"
+                    required>
+            </div>
+
+                <!-----Date Expiry-->
+             <div class="dateExpiry-input">   
+                <label for="expiry">Expiry date</label>
+                
+                <input
+                    type="date-expiry"
+                    id="date-expiry"
+                    name="date-expiry"
+                    required>
+            </div>
+
+                <!-----Temporary Password-->
+              <div class="temp-input">
+                <label for="password">Password:</label>
+                <input
+                    type="password"
+                    id="temporary-password"
+                    name="temp-password"
+                    autocomplete="current-password"
+                    required>
+        
+            </div>
+            <div class="temporaryPass-input">
+            <label>
+            <input type="checkbox" name="subscribe" value="yes" checked>
+                 Privacy consent given
+            </label>
+            </div>
+
+             <button type="submit-member" class="btn-submit" id="submit-member">Save Member</button>
+
+
+
+
+
+
             
 
 
+
+
+
+
+
+              </form>
+
+
+
+
+
+
+
         </section>
-
-
-
 
 
      </main>
@@ -128,4 +262,5 @@
 
 
     <script src="script.js" defer></script>
+    
 </body>
