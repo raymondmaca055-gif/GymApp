@@ -1,153 +1,122 @@
-/* =====================================================================
-   style.css - Gym App login page (fixed version of the team's file)
-   Lines marked CHANGED or NEW are where this differs from your file.
-   ===================================================================== */
-
-/* CHANGED: the three @import lines are gone. The font is now loaded
-   with a <link> in index.html, which is faster. */
-
-
-/* ---------- 1. Tokens (your colors, plus two new sizes) ---------- */
-
 :root {
-  --bg: #050508;
-  --green: #0a8f0a;
-  --teal: #0f6b66;
-  --teal-dark: #0a4f4b;
-  --text-muted: #b9b9c0;
-  --font: "Oswald", system-ui, sans-serif;
-
-  --logo-size: 180px;       /* NEW: change this one number to resize the logo */
-  --field-height: 48px;     /* NEW: used by the inputs and the Login button */
+  --yellow: #FFF449;
+  --overlay: rgba(0, 0, 0, .68);
+  --ink: #1A1A1A;
+  --placeholder: #8A8A8A;
 }
 
-
-/* ---------- 2. Page basics ---------- */
-
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-html {
-  background: #000;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
 body.login-page {
-  max-width: 390px;
+  margin: 0;
   min-height: 100vh;
-  min-height: 100dvh;        /* NEW: the real visible height on phones */
-  margin: 0 auto;
-  padding: 56px 24px 40px;
-  background: var(--bg);
-  font-family: var(--font);
-  color: var(--text-muted);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  font-family: "Oswald", system-ui, sans-serif;
+  color: #fff;
+  background: #1b1b1b url("image/gym.jpg") center / cover no-repeat fixed;
+  position: relative;
+}
+
+/* dark overlay over the photo */
+body.login-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: 0;
+}
+
+.login-page main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 351px;
+  padding: 101px 0 40px;
+}
+
+/* ---------- Logo ---------- */
+.login-page .logo {
   display: flex;
   flex-direction: column;
+  align-items: center;
 }
 
-/* CHANGED: no more "order" rules. Items now follow the HTML order,
-   so the logo comes first and the form second. */
-
-
-/* ---------- 3. Logo ---------- */
-
-.logo {
-  margin-bottom: 32px;
-  text-align: center;
-}
-
-/* CHANGED: a real <img> styled directly. This replaces the two hack rules
-   (.logo img { display: none } and .logo::before { ... 300px ... }). */
-.logo img {
-  display: block;
-  width: var(--logo-size);
-  max-width: 100%;
+.login-page .logo img {
+  width: 350px;
   height: auto;
-  margin: 0 auto;
-}
-
-/* NEW: the title sits under a centered logo, so it is centered too */
-body.login-page h1 {
-  text-align: center;
-  margin-top: 0;
-  margin-bottom: 32px;
-  font-size: 24px;
-  color: var(--green);
-}
-
-
-/* ---------- 4. Fields ---------- */
-
-
-.email-input,
-.password-input {
-  margin-bottom: 20px;
-}
-
-body.login-page label {
-  display: block;            /* NEW: label on its own line, with a small gap */
-  margin-bottom: 6px;
-  color: var(--green);
-}
-
-/* CHANGED: was "input". Now it skips checkboxes, so the checkbox you add
-   later will not turn into a big white box. Height is 48 and text is 16 px
-   (under 16 px, iPhones zoom in when you tap the box). */
-input:not([type="checkbox"]) {
   display: block;
-  width: calc(100% - 25px);
-  height: var(--field-height);
-  margin-left: 25px;
-  padding: 0 13px;
+}
+
+
+/* ---------- Form ---------- */
+.login-page #login-form {
+  margin-top: -50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.login-page .email-input,
+.login-page .password-input {
+  width: 240px;
+  margin-bottom: 17px;
+}
+
+.login-page label {
+  display: block;
+  margin: 0 0 3px 0px;          /* labels sit 24px left of the fields */
+  font-size: 17px;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 20px;
+  color: var(--yellow);
+}
+
+.login-page input[type="email"],
+.login-page input[type="password"],
+.login-page input[type="text"] {
+  width: 100%;
+  height: 30px;
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: #fff;
-  color: #1c1c22;
-  font: 500 16px var(--font);
+  font: 400 12px "Manrope", system-ui, sans-serif;
+  color: var(--ink);
 }
 
-input::placeholder {
-  color: #9a9aa3;
-}
+.login-page input::placeholder { color: var(--placeholder); }
 
-
-/* ---------- 5. Login button ---------- */
-
-
-.btn {
-  display: block;
-  width: calc(100% - 25px);
-  height: var(--field-height);
-  margin-left: 25px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--teal-dark);
-  color: var(--green);
-  font: 600 14px var(--font);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.btn:hover {
-  background: var(--teal);
-}
-
-
-/* ---------- 6. Keyboard focus ---------- */
-
-input:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--green);
+.login-page input:focus-visible {
+  outline: 2px solid var(--yellow);
   outline-offset: 2px;
 }
 
-
-/* ---------- 7. Very small phones ---------- */
-
-@media (max-width: 360px) {
-  input:not([type="checkbox"]),
-  .btn {                      /* CHANGED: same selector fixes as above */
-    margin-left: 0;
-    width: 100%;
-  }
+/* status / error message from script.js */
+.login-page #message {
+  width: 240px;
+  min-height: 18px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-align: center;
+  color: #ff6b6b;
 }
+
+/* ---------- Button ---------- */
+.login-page .btn {
+  width: 240px;
+  height: 50px;
+  margin-top: 5px;
+  border: 0;
+  border-radius: 31px;
+  background: var(--yellow);
+  font: 600 20px "Parkinsans", system-ui, sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.login-page .btn:hover { filter: brightness(.96); }
+.login-page .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.login-page .btn:disabled { opacity: .6; cursor: not-allowed; }
