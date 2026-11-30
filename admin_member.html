@@ -149,12 +149,14 @@
 
                 <!-----Member NAME-->
                 <div class="member-name">
+                     
                      <label for="password">Name</label>
                 <input
                     type="name"
                     id="name"
                     name="name"
                     autocomplete="current-name"
+                    placeholder="Enter Your Name"
                     required>
                 </div>
 
@@ -166,18 +168,16 @@
                     type="e-mail"
                     id="e-mail"
                     name="e-mail" 
+                    placeholder="test@email.com"
                     required>
             </div>
 
                 <!----Birthdate-->
               <div class="birthday-input">   
                 <label for="birthdate">Birthdate</label>
-                
-                <input
-                    type="birthday"
-                    id="birthday"
-                    name="birthday"
-                    required>
+               <form action="birthdate-pick">
+                <input type="date" id="birthday" name="birthday">
+                </form>
             </div>
 
                 <!----Height(cm)---->
@@ -188,6 +188,7 @@
                     type="height"
                     id="height"
                     name="height"
+                    placeholder="Ex:160cm"
                     required>
             </div>
 
@@ -199,6 +200,7 @@
                     type="date-start"
                     id="date-start"
                     name="date-start"
+                    placeholder="YY/MM/DD"
                     required>
             </div>
 
@@ -210,6 +212,7 @@
                     type="date-expiry"
                     id="date-expiry"
                     name="date-expiry"
+                    placeholder="YY/MM/DD"
                     required>
             </div>
 
@@ -221,14 +224,12 @@
                     id="temporary-password"
                     name="temp-password"
                     autocomplete="current-password"
+                    placeholder="Enter your Password"
                     required>
         
             </div>
             <div class="temporaryPass-input">
-            <label>
-            <input type="checkbox" name="subscribe" value="yes" checked>
-                 Privacy consent given
-            </label>
+    
             </div>
 
              <button type="submit-member" class="btn-submit" id="submit-member">Save Member</button>
