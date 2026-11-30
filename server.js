@@ -202,6 +202,258 @@ function adminOnly(req, res, next) {
     if (req.user.role !== 'admin') return res.status(403).json({ message: 'Admins only.' });
     next();
 }
+// =====================================================================
+// MEMBER MANAGEMENT: paste ALL of this into server.js
+//   WHERE: right after the /api/admin/dashboard route, before "const PORT = ..."
+//   NEEDS: authRequired, adminOnly, todayManila (already in your server.js)
+//   (No consent handling here: the consent checkbox was removed from the form.)
+// =====================================================================
+
+const GRACE_DAYS = 3;   // days after expiry when a member can still renew (later: from the Settings page)
+
+// A Date from the database -> "YYYY-MM-DD" in Philippine time ('' if empty).
+function dateText(d) {
+    return d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : '';
+}
+
+// "YYYY-MM-DD" text -> Date at 00:00 UTC, or null if it is not a real date.
+// (The round trip catches fake dates such as 2026-02-31.)
+function parseDateOnly(text) {
+    if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+    const d = new Date(text + 'T00:00:00Z');
+    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== text) return null;
+    return d;
+}
+
+// Whole days from one "YYYY-MM-DD" to another.
+function daysBetween(fromText, toText) {
+    return Math.round((Date.parse(toText + 'T00:00:00Z') - Date.parse(fromText + 'T00:00:00Z')) / 86400000);
+}
+
+// Add months to a "YYYY-MM-DD" text. Jan 31 + 1 month = Feb 28 (or 29), not March 3.
+function addMonths(text, months) {
+    const [y, m, d] = text.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(y, m + months, 0)).getUTCDate();   // last day of the target month
+    return new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay))).toISOString().slice(0, 10);
+}
+
+// Membership status is CALCULATED every time, never stored.
+function membershipStatus(member) {
+    if (member.isActive === false) return { status: 'deactivated', graceDaysLeft: null };
+
+    const expiry = dateText(member.membershipExpiry);
+    if (!expiry) return { status: 'expired', graceDaysLeft: null };
+
+    const today = todayManila();
+    if (today <= expiry) return { status: 'active', graceDaysLeft: null };   // "YYYY-MM-DD" text compares correctly
+
+    const daysSinceExpiry = daysBetween(expiry, today);
+    if (daysSinceExpiry <= GRACE_DAYS) {
+        return { status: 'grace', graceDaysLeft: GRACE_DAYS - daysSinceExpiry };
+    }
+    return { status: 'expired', graceDaysLeft: null };
+}
+
+// What the browser is allowed to see about a member (never passwordHash).
+function memberToJson(m) {
+    const { status, graceDaysLeft } = membershipStatus(m);
+    return {
+        id: m._id,
+        name: m.name,
+        email: m.email,
+        birthdate: dateText(m.birthdate),
+        heightCm: m.heightCm ?? '',
+        membershipStart: dateText(m.membershipStart),
+        membershipExpiry: dateText(m.membershipExpiry),
+        isActive: m.isActive !== false,
+        status,
+        graceDaysLeft
+    };
+}
+
+// The browser form also checks things, but anyone can send a request without the form,
+// so the server must check everything again.
+function validateMemberBody(body) {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const email = cleanEmail(body.email);
+    if (!name) return { error: 'Name is required.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a valid email address.' };
+
+    const membershipStart = parseDateOnly(body.membershipStart);
+    const membershipExpiry = parseDateOnly(body.membershipExpiry);
+    if (!membershipStart || !membershipExpiry) return { error: 'Start date and expiry date are required.' };
+    if (membershipExpiry < membershipStart) return { error: 'Expiry date cannot be before the start date.' };
+
+    let birthdate;                                   // optional
+    if (body.birthdate) {
+        birthdate = parseDateOnly(body.birthdate);
+        if (!birthdate || dateText(birthdate) > todayManila()) return { error: 'Enter a valid birthdate.' };
+    }
+
+    let heightCm;                                    // optional
+    if (body.heightCm !== undefined && body.heightCm !== '') {
+        heightCm = Number(body.heightCm);
+        if (!Number.isFinite(heightCm) || heightCm < 50 || heightCm > 250) {
+            return { error: 'Height must be between 50 and 250 cm.' };
+        }
+    }
+
+    return { data: { name, email, membershipStart, membershipExpiry, birthdate, heightCm } };
+}
+
+function validPassword(value) {
+    return typeof value === 'string' && value.length >= 8 && value.length <= 72;   // bcrypt ignores anything past 72
+}
+
+// ---------- LIST + SEARCH + STATUS FILTER ----------
+// GET /api/admin/members?search=juan&status=grace
+app.get('/api/admin/members', authRequired, adminOnly, async (req, res) => {
+    try {
+        const filter = { role: 'member' };           // admin accounts are not managed on this page
+
+        const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+        if (search) {
+            const safe = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');   // treat typed characters as plain text
+            filter.$or = [{ name: new RegExp(safe, 'i') }, { email: new RegExp(safe, 'i') }];
+        }
+
+        const members = await Member.find(filter).select('-passwordHash').sort({ name: 1 });
+        let list = members.map(memberToJson);
+
+        // Status is calculated, not stored, so the database cannot filter by it: we filter here.
+        const wanted = req.query.status;
+        if (['active', 'grace', 'expired', 'deactivated'].includes(wanted)) {
+            list = list.filter(m => m.status === wanted);
+        }
+
+        res.json({ members: list });
+    } catch (error) {
+        console.error('List members error:', error);
+        res.status(500).json({ message: 'Server error loading members.' });
+    }
+});
+
+// ---------- CREATE ----------
+app.post('/api/admin/members', authRequired, adminOnly, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const { error, data } = validateMemberBody(body);
+        if (error) return res.status(400).json({ message: error });
+
+        if (!validPassword(body.password)) {
+            return res.status(400).json({ message: 'Temporary password must be 8 to 72 characters.' });
+        }
+        if (await Member.findOne({ email: data.email })) {
+            return res.status(400).json({ message: 'Email is already registered.' });
+        }
+
+        const passwordHash = await bcrypt.hash(body.password, 10);
+        const member = await Member.create({
+            ...data,
+            passwordHash,
+            role: 'member',               // always a member, never taken from the browser
+            isActive: true,
+            mustChangePassword: true      // they must choose their own password at first login
+        });
+
+        res.status(201).json({ message: 'Member added.', member: memberToJson(member) });
+    } catch (error) {
+        if (error.code === 11000) return res.status(400).json({ message: 'Email is already registered.' });
+        console.error('Create member error:', error);
+        res.status(500).json({ message: 'Server error creating the member.' });
+    }
+});
+
+// ---------- EDIT (a blank password means "keep the current one") ----------
+app.put('/api/admin/members/:id', authRequired, adminOnly, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid member id.' });
+
+        const member = await Member.findOne({ _id: req.params.id, role: 'member' });
+        if (!member) return res.status(404).json({ message: 'Member not found.' });
+
+        const body = req.body || {};
+        const { error, data } = validateMemberBody(body);
+        if (error) return res.status(400).json({ message: error });
+
+        if (data.email !== member.email && await Member.findOne({ email: data.email })) {
+            return res.status(400).json({ message: 'Email is already registered.' });
+        }
+
+        member.name = data.name;
+        member.email = data.email;
+        member.birthdate = data.birthdate;
+        member.heightCm = data.heightCm;
+        member.membershipStart = data.membershipStart;
+        member.membershipExpiry = data.membershipExpiry;
+
+        if (body.password) {
+            if (!validPassword(body.password)) {
+                return res.status(400).json({ message: 'Temporary password must be 8 to 72 characters.' });
+            }
+            member.passwordHash = await bcrypt.hash(body.password, 10);
+            member.mustChangePassword = true;
+        }
+
+        await member.save();
+        res.json({ message: 'Member updated.', member: memberToJson(member) });
+    } catch (error) {
+        if (error.code === 11000) return res.status(400).json({ message: 'Email is already registered.' });
+        console.error('Edit member error:', error);
+        res.status(500).json({ message: 'Server error updating the member.' });
+    }
+});
+
+// ---------- RENEW ----------
+// Still active: extend from the current expiry date so no paid days are lost.
+// Already expired (or in grace): count from today.
+app.post('/api/admin/members/:id/renew', authRequired, adminOnly, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid member id.' });
+
+        const member = await Member.findOne({ _id: req.params.id, role: 'member' });
+        if (!member) return res.status(404).json({ message: 'Member not found.' });
+
+        const raw = (req.body || {}).months;
+        const months = raw === undefined ? 1 : Number(raw);
+        if (!Number.isInteger(months) || months < 1 || months > 24) {
+            return res.status(400).json({ message: 'Months must be a whole number from 1 to 24.' });
+        }
+
+        const today = todayManila();
+        const currentExpiry = dateText(member.membershipExpiry);
+        const base = currentExpiry && currentExpiry >= today ? currentExpiry : today;
+
+        member.membershipExpiry = parseDateOnly(addMonths(base, months));
+        await member.save();
+
+        res.json({ message: 'Membership renewed.', member: memberToJson(member) });
+    } catch (error) {
+        console.error('Renew error:', error);
+        res.status(500).json({ message: 'Server error renewing the membership.' });
+    }
+});
+
+// ---------- DEACTIVATE / ACTIVATE (members are never deleted) ----------
+app.put('/api/admin/members/:id/active', authRequired, adminOnly, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid member id.' });
+        if (typeof (req.body || {}).isActive !== 'boolean') {
+            return res.status(400).json({ message: 'isActive must be true or false.' });
+        }
+
+        const member = await Member.findOne({ _id: req.params.id, role: 'member' });
+        if (!member) return res.status(404).json({ message: 'Member not found.' });
+
+        member.isActive = req.body.isActive;
+        await member.save();
+
+        res.json({ message: member.isActive ? 'Member activated.' : 'Member deactivated.', member: memberToJson(member) });
+    } catch (error) {
+        console.error('Toggle active error:', error);
+        res.status(500).json({ message: 'Server error.' });
+    }
+});
 
 app.get('/api/admin/dashboard', authRequired, adminOnly, async (req, res) => {
     try {

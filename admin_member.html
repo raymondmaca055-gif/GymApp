@@ -90,6 +90,7 @@
              <span class="material-symbols-rounded">Search</span>
              <input type="text" id="add-member" placeholder="Search Member">
         </div>
+        
 
         
         
@@ -135,127 +136,75 @@
         
 
 
-        <!----Right Panel Add and edit memeber-->
+<!----Right Panel Add and edit memeber-->
         <section class="panel-add">
              <h3>Add / edit member</h3>
 
              <!-----Adding Photo-->
               <form id="member">
+                <h3 id="form-title">Add member</h3>
+                 <input type="hidden" id="member-id">
                 <div class="photo-upload">
-                   <label for="member-photo">Photo</label>
-                <input type="file" id="photoInput" accept="image/*">
+                   <label for="photoInput">Photo</label> <!-- CHANGED: matched 'for' to id="photoInput" -->
+                <input type="file" id="photoInput" name="photo" accept="image/*"> <!-- CHANGED: added name="photo" -->
                 </div>
 
 
                 <!-----Member NAME-->
                 <div class="member-name">
                      
-                     <label for="password">Name</label>
-                <input
-                    type="name"
-                    id="name"
-                    name="name"
-                    autocomplete="current-name"
-                    placeholder="Enter Your Name"
-                    required>
+                     <label for="name">Name</label> <!-- CHANGED: matched 'for' to id="name" -->
+                <input type="text" id="name" name="name" autocomplete="name" placeholder="Enter Your Name" required> <!-- CHANGED: type="text" and autocomplete="name" -->
                 </div>
 
                 <!-----Email-->
                   <div class="e-mail-member">   
                 <label for="e-mail">Email</label>
                 <!-- CHANGED: autocomplete is "username" so password managers pair it with the password -->
-                <input
-                    type="e-mail"
-                    id="e-mail"
-                    name="e-mail" 
-                    placeholder="test@email.com"
-                    required>
+                <input type="email" id="e-mail" name="email" autocomplete="username" placeholder="test@email.com" required> <!-- CHANGED: type="email", name="email", added autocomplete="username" -->
             </div>
 
                 <!----Birthdate-->
               <div class="birthday-input">   
-                <label for="birthdate">Birthdate</label>
-               <form action="birthdate-pick">
-                <input type="date" id="birthday" name="birthday">
-                </form>
+                <label for="birthday">Birthdate</label> <!-- CHANGED: matched 'for' to id="birthday" -->
+                <input type="date" id="birthday" name="birthday"> <!-- CHANGED: removed nested <form action="birthdate-pick"> wrapper -->
             </div>
 
                 <!----Height(cm)---->
             <div class="height-input">   
                 <label for="height">Height(cm)</label>
                 
-                <input
-                    type="height"
-                    id="height"
-                    name="height"
-                    placeholder="Ex:160cm"
-                    required>
+                <input type="number" id="height" name="height" placeholder="Ex: 160" required> <!-- CHANGED: type="number" and numeric placeholder -->
             </div>
 
                 <!-----Date Start-->
              <div class="date-input">   
-                <label for="start">Start Date</label>
+                <label for="date-start">Start Date</label> <!-- CHANGED: matched 'for' to id="date-start" -->
                 
-                <input
-                    type="date-start"
-                    id="date-start"
-                    name="date-start"
-                    placeholder="YY/MM/DD"
-                    required>
+                <input type="date" id="date-start" name="date-start" required> <!-- CHANGED: type="date" and removed placeholder -->
             </div>
 
                 <!-----Date Expiry-->
              <div class="dateExpiry-input">   
-                <label for="expiry">Expiry date</label>
+                <label for="date-expiry">Expiry date</label> <!-- CHANGED: matched 'for' to id="date-expiry" -->
                 
-                <input
-                    type="date-expiry"
-                    id="date-expiry"
-                    name="date-expiry"
-                    placeholder="YY/MM/DD"
-                    required>
+                <input type="date" id="date-expiry" name="date-expiry" required> <!-- CHANGED: type="date" and removed placeholder -->
             </div>
 
                 <!-----Temporary Password-->
               <div class="temp-input">
-                <label for="password">Password:</label>
-                <input
-                    type="password"
-                    id="temporary-password"
-                    name="temp-password"
-                    autocomplete="current-password"
-                    placeholder="Enter your Password"
-                    required>
+                <label for="temporary-password">Password:</label> <!-- CHANGED: matched 'for' to id="temporary-password" -->
+                <input type="password" id="temporary-password" name="temp-password" autocomplete="new-password" placeholder="Enter your Password" required> <!-- CHANGED: autocomplete="new-password" for creating a member account -->
         
             </div>
-            <div class="temporaryPass-input">
-    
-            </div>
 
-             <button type="submit-member" class="btn-submit" id="submit-member">Save Member</button>
-
-
-
-
-
-
-            
-
-
-
-
-
-
-
+             <button type="submit" class="btn-submit" id="submit-member">Save Member</button> <!-- CHANGED: replaced invalid type="submit-member" with type="submit" and removed empty div above -->
+             <button type="button" id="cancel-edit" hidden>Cancel edit</button>
+            <p id="form-message"></p>
               </form>
 
-
-
-
-
-
-
         </section>
+
 
 
      </main>
@@ -263,5 +212,7 @@
 
 
     <script src="script.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="admin-members.js" defer></script>
     
 </body>
