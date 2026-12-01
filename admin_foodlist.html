@@ -78,6 +78,55 @@
         </nav>
      </aside>
 
+     <main class="foodlist-content">
+            <header class="food-header">
+                <h1> Food List</h1>
+                <button type="button" class="add-food-button" id="add-food">Add Food</button> 
+            </header>
+
+
+            <!------Search bar FOOD LIST-->
+            <section class="foodlist-container">
+                <div class="food-search-bar">
+                <input type="text" id="search-food-input" placeholder="Search Food">
+                </div>
+        </section>
+        </main>
+
+        <!------Food Panel-->
+        <section class="food-panel">
+            <div class="food-table-container">
+                <table class="food-table">
+                    <thead>
+                        <tr>
+                            <th>Food</th>
+                            <th>Calories</th>
+                            <th>Serving</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="foo-list-inside">
+                        <!-----eto padin ung js na gagagawan pero lalagyan ko lang example para madali mahanap DONT FORGET THE 'id' name for call-->
+                        <tr>
+                            <td>Food Name</td>
+                            <td>000</td>
+                            <td>1 serving</td>
+                            <td>
+                            <button type="button">Edit</button>
+                            <span>.</span>
+                            <button type="button">Delete</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="food-note">
+                 <p>Editing or deleting a food does not change members' past logs.</p>
+            </div>
+
+        </section>
 
 
     <script src="script.js" defer></script>

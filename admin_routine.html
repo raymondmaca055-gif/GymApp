@@ -78,6 +78,62 @@
         </nav>
      </aside>
 
+     <main class="routine-content">
+        <header class="routine-header">
+            <h1>Routine Plan</h1>
+        </header>
+
+        <!------Left Panel Routine abt Days-->
+        <div class="routine-panel">
+            <section class="day-names">
+                <button type="button" class="mon">Monday - Push</button>
+                <button type="button" class="tues">Tuesday - Pull</button>
+                <button type="button" class="wed">Wednesday - Legs</button>
+                <button type="button" class="thurs">Thursday - Rest</button>
+                <button type="button" class="fri">Friday - Whole Body</button>
+                <button type="button" class="sat">Saturday - Push</button>
+                <button type="button" class="sun">Sunday - Rest</button>
+
+            </section>
+
+
+        <!-----Right panel table of days and type of exercise-->    
+        <section class="day-list">
+            <div class="list-od-days">
+                
+                <h2 id="current-day">Monday<!-----example lang tong monday pero ang icacall is yung name sa id DONT FORGET--></h2>
+            </div>
+
+            <table class="table-routine">
+                <thead>
+                    <tr>
+                        <th>Exercise</th>
+                        <th>Sets</th>
+                        <th>Reps</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="routine-plan-exercise">
+                    <!-----eto padin ung js na gagagawan pero lalagyan ko lang example para madali mahanap DONT FORGET THE 'id' name for call-->
+                    
+                    
+                        <tr>
+                        <td>Exercise Name </td>
+                        <td> 4 </td>
+                        <td>8</td>
+                        <td>remove</td>
+             
+                    </tr>
+                </tbody>
+            </table>
+            <div class="gym-notice">
+                    <p>Rest days have no exercises.</p>
+                    
+        </section>
+     </main>
+
+
+
 
 
     <script src="script.js" defer></script>

@@ -923,3 +923,103 @@ body.user-dashboard  { --role-accent: #4ade80; }
   .attendance-board .content { grid-template-columns: 1fr; }
   .attendance-board .btn-member { width: 100%; }
 }
+
+
+
+/* Routine plan dashbaord to cinenter ko lang */
+.routine-content {
+  margin-left: 90px;
+  padding: 16px;
+}
+
+.routine-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.day-names {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 200px;
+}
+
+.day-list {
+  flex: 1;
+}
+
+.table-routine {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-routine th,
+.table-routine td {
+  text-align: left;
+  padding: 8px 12px;
+}
+
+
+
+
+/* FOODLIST cinenter kolang */
+.foodlist-content {
+  margin-left: 300px;
+  padding: 20px;
+  
+}
+
+.foodlist-container {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.food-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #d9d9d9;
+ 
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.food-search-bar input {
+  border: none;
+  background: transparent;
+  outline: none;
+}
+
+
+
+
+
+/* settings dashboard cinenter lang */
+.settings-content {
+  margin-left: 300px;
+  padding: 20px;
+  text-align: center;
+}
+
+.settings-content input {
+  display: block;
+  margin: 6px auto 12px;
+  text-align: center;
+}
+
+.save-button {
+  display: block;
+  margin: 0 auto;
+}
+.save-button {
+  display: inline-block;
+  width: 150px;
+  height: 36px;
+  margin: 8px auto 0;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
