@@ -698,7 +698,7 @@ async function buildQrReply(gym, req) {
 
 // ROUTE: ADMIN SHOWS THE CURRENT GYM QR
 
-app.get('/api/admin/qr', requireRole('admin'), async (req, res) => {
+/*app.get('/api/admin/qr', requireRole('admin'), async (req, res) => {
     try {
         const gym = await getOrCreateGym();
         res.json(await buildQrReply(gym, req));
@@ -721,4 +721,4 @@ app.post('/api/admin/qr/regenerate', requireRole('admin'), async (req, res) => {
         res.status(500).json({ message: 'Server error regenerating QR code.' });
     }
     });
-    
+*/
