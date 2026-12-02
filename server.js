@@ -4,10 +4,12 @@ const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt'); // If bcrypt will not install on a teammate's PC, use 'bcryptjs' instead (same functions)
 const jwt = require('jsonwebtoken');
+const QRcode = require('qrcode');
+const crypto = require('crypto');
 
 
 // Import your Member model from models.js
-const { Member, Attendance } = require('./models');
+const { Member, Attendance, Gym } = require('./models');
 
 // FIXED: stop right away if a needed secret is missing.
 // Without JWT_SECRET, every login would fail with a confusing server error.
@@ -507,81 +509,216 @@ mongoose.connect(process.env.MONGO_URI)
         process.exit(1);
     });
 
+    // SERVER: MEMBER SCAN ROUTES
+
+    const COOLDOWN_MINUTES = 1;   // a member cannot scan again within this many minutes    
+
+    function addDaysYmd (ymd, days) {
+        const d = new Date(ymd + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
+    }
+
+    function membershiptStatus(expiryValue, today, graceDays = 3) {
+        const expiry = toYmd(expiryValue);
+        if (!expiry) return { status: 'expired', graceDaysLeft: null };
+        if (today <= expiry) return { status: 'active', graceDaysLeft: null };
+        
+        const graceEnd = addDaysYmd(expiry, graceDays);
+        if (today <= graceEnd) return { status: 'grace', expiry, graceEnd };
+    return { status: 'expired', expiry, graceEnd };
+    }
+
+    async function closedOldVisits(today,gym, memberId) {
+        const filter = {date: {$lt: today}, timeOut: null};
+        if (memberId) filter.memberId = memberId;
+
+        const openVisits = await Attendance.find(filter);
+         const closeTime = (gym && gym.closeTime) || '21:00';
+
+         for (const visit of openVisits) {
+            let closeAt = newDate(`${visit.date}T${closeTime}:00+08:00`);
+            if (closeAt < visit.timeIn) closeAt = visit.timeIn;
+            visit.timeOut = closeAt;
+            visit.autoClosed = true;
+            await visit.save();
+         }
+    }
+
+
     // ROUTE: MEMBER SCANS PRINTED GYM QR (TIME IN / TIME OUT)
-    const GYM_QR_TOKEN = process.env.GYM_QR_TOKEN || 'GYMWRATH_MAIN_ENTRANCE_QR'; // Default token for testing
-    const COOLDOWN_MINUTES = 5; // Minimum time between scans to prevent accidental double scans
- 
-    app.post('/api/attendance/scan', authRequired, async (req, res) => {
-        try {
-            const { qrCode } = req.body;
-            //1. Check if they scanned Official GYM QR
-            if (qrCode !== GYM_QR_TOKEN) {
-                return res.status(400).json({message: 'Invalid QR code.'});
+
+app.post('/api/attendance/scan', authRequired, async (req, res) => {
+    try {
+        const { qrCode } = req.body;
+
+        // INSERTED: LOAD THE GYM (QR TOKEN AND SETTINGS) FROM THE DATABASE
+        const gym = await Gym.findOne();
+
+        //1. Check if they scanned Official GYM QR
+        
+        if (!gym || typeof qrCode !== 'string' || qrCode !== gym.qrToken) {
+            return res.status(400).json({message: 'Invalid QR code.'});
+        }
+
+        
+       
+        const member = await Member.findById(req.user.id || req.user._id);
+        if (!member || member.role !== 'member' || member.isActive === false) {
+            return res.status(403).json({ message: 'This account cannot use the gym scan.' });
+        }
+
+        const today = todayManila();
+        const now = new Date();
+        const cooldownMs = COOLDOWN_MINUTES * 60 * 1000;
+
+        //: CLOSE OLD OPEN VISITS (before looking at today's session)
+        await closeOldVisits(today, gym, member._id);
+
+        //2. Check if the member has an active session today
+        const activeSession = await Attendance.findOne({
+            memberId: member._id,
+            date: today,
+            timeOut: null
+        });
+
+        if (activeSession) {
+            // Prevent double scan within cooldown period
+            const elapsed = now - new Date(activeSession.timeIn);
+            if (elapsed < cooldownMs) {
+                const waitMins = Math.ceil((cooldownMs - elapsed) / 60000);
+                return res.status(429).json({
+                    message: `Please wait ${waitMins} more minute(s) before scanning again.`
+                });
             }
-            const member = req.user;
-            const today = todayManila();
-            const now = new Date();
-            const cooldownMs = COOLDOWN_MINUTES * 60 * 1000;
-            //2. Check if the member has an active session today
-            const activeSession = await Attendance.findOne({
+            // Valid second scan to time out
+            // (time out is allowed even if the membership expired meanwhile)
+            activeSession.timeOut = now;
+            await activeSession.save();
+            return res.json({
+                action: 'timeOut',
+                message: `Goodbye, ${member.name}! You have successfully timed out.`,
+                date: today,
+                timeOut: activeSession.timeOut      // CHANGED: was "timeout", now matches the model name
+            });
+        } else {
+            // Prevent immediate re-entry Time In right after Time Out
+            const lastSession = await Attendance.findOne({
                 memberId: member._id,
                 date: today,
-                timeOut: null
-            });
- 
-            if (activeSession) {
-                // Prevent double scan within cooldown period
-                const elapsed = now - new Date(activeSession.timeIn);
-                if (elapsed < cooldownMs) {
-                    const waitMins = Math.ceil((cooldownMs - elapsed) / 60000);
+                timeOut: { $ne: null }
+            }).sort({ timeIn: -1 });
+
+            if (lastSession) {
+                const elapsedSinceOut = now - new Date(lastSession.timeOut);
+                if (elapsedSinceOut < cooldownMs) {
+                    const waitMins = Math.ceil((cooldownMs - elapsedSinceOut) / 60000);
                     return res.status(429).json({
                         message: `Please wait ${waitMins} more minute(s) before scanning again.`
                     });
                 }
-                // Valid second scan to time out
-                activeSession.timeOut = now;
-                await activeSession.save();
-                return res.json({
-                    action: 'timeOut',
-                    message: `Goodbye, ${member.name}! You have successfully timed out.`,
-                    date: today,
-                    timeout: activeSession.timeOut
-                 });
-            } else {
-                // Prevent immediate re-entry Time In right after Time Out
-                const lastSession = await Attendance.findOne({
-                    memberId: member._id,
-                    date: today,
-                    timeOut: { $ne: null }
-                }).sort({ timeIn: -1 });
- 
-                if (lastSession) {
-                    const elapsedSinceOut = now - new Date(lastSession.timeOut);
-                    if (elapsedSinceOut < cooldownMs){
-                        const waitMins = Math.ceil((cooldownMs - elapsedSinceOut) / 60000);
-                        return res.status(429).json({
-                            message: `Please wait ${waitMins} more minute(s) before scanning again.`
-                        });
-                       
-                    }
-                    }
-                 // Valid first scan -> TIME IN
-                const newVisit = await Attendance.create({
-                    memberId: member._id,
-                    date: today,
-                    timeIn: now,
-                    timeOut: null
-                });
-                return res.status(201).json({
-                    action: 'timeIn',
-                    message: `Welcome, ${member.name}! You have successfully timed in.`,
-                    date: today,
-                    timein: newVisit.timeIn
+            }
+
+            // INSERTED: CHECK MEMBERSHIP (TIME IN ONLY)
+            const membership = membershipStatus(member.membershipExpiry, today, gym.graceDays ?? 3);
+            if (membership.status === 'expired') {
+                return res.status(403).json({
+                    message: 'Your membership has expired. Please see the front desk.'
                 });
             }
- 
+
+            // Valid first scan -> TIME IN
+            const newVisit = await Attendance.create({
+                memberId: member._id,
+                date: today,
+                timeIn: now,
+                timeOut: null
+            });
+
+            const reply = {
+                action: 'timeIn',
+                message: `Welcome, ${member.name}! You have successfully timed in.`,
+                date: today,
+                timeIn: newVisit.timeIn             // CHANGED: was "timein", now matches the model name
+            };
+
+            // INSERTED: GRACE PERIOD WARNING (the scan still works)
+            if (membership.status === 'grace') {
+                reply.warning = `Your membership expired on ${membership.expiry}. Please renew by ${membership.graceEnd}.`;
+            }
+
+            return res.status(201).json(reply);
+        }
+
     } catch (error) {
         console.error('Attendance scan error:', error);
         res.status(500).json({ message: 'Server error recording attendance.' });
     }
 });
+
+function requiredRole(role) {
+    return (req, res, next) => {
+        try{
+            const header = req.headers.authorization || '';
+            const token = header.replace('Bearer ', '');
+            const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+            if (role && payload.role !== role) {
+                return res.status(403).json({ message: 'Forbidden: Not Allowed.' });
+        }
+            req.user = payload;
+            next();
+        } catch (error) {
+            res.status(401).json({ message: 'Please Login Again.' });
+        }
+    };
+}
+
+function newQrToken(){
+    return crypto.randomBytes(16).toString('hex');  
+
+}
+
+async function getOrCreateGym() {
+    let gym = await Gym.findOne();
+    if (!gym) {
+        gym = await Gym.create({name: 'Gym Wrath', qrToken: newQrtoken()});
+    }
+    return gym;
+}
+
+async function buildQrReply(gym, req) {
+    const baseUrl = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+    const scanUrl = `${baseUrl}/scan.html?token=${gym.qrToken}`;
+    const qrImage = await QRCode.toDataURL(scanUrl, { width: 300, margin: 2 });
+    return{gymName: gym.name, scanUrl, qrImage};
+
+}
+
+
+// ROUTE: ADMIN SHOWS THE CURRENT GYM QR
+
+app.get('/api/admin/qr', requireRole('admin'), async (req, res) => {
+    try {
+        const gym = await getOrCreateGym();
+        res.json(await buildQrReply(gym, req));
+    } catch (error) {
+        console.error('QR QR error:', error);
+        res.status(500).json({ message: 'Server error generating QR code.' });
+    }
+    });
+
+// ROUTE: ADMIN GENERATES A NEW QR (the old printed code stops working)
+
+app.post('/api/admin/qr/regenerate', requireRole('admin'), async (req, res) => {
+    try{
+        const gym = await getOrCreateGym();
+        gym.qrToken = newQrToken();
+        await gym.save();
+        res.json(await buildQrReply(gym, req));
+    } catch (error) {
+        console.error('QR regenerate error:', error);
+        res.status(500).json({ message: 'Server error regenerating QR code.' });
+    }
+    });
+    
