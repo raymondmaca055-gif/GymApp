@@ -1,11 +1,5 @@
-/* =========================================================
-   GYM WRATH – ADMIN (unified)
-   Sidebar · Dashboard · Gym QR Code · Members
-   Add this once in <head> (before the stylesheet):
-   <link href="https://fonts.googleapis.com/css2?family=Kreon:wght@300..700&display=swap" rel="stylesheet">
-   ========================================================= */
 
-/* ---------- 1. DESIGN TOKENS ---------- */
+/* ---------- ADMIN ---------- */
 :root {
   /* fonts */
   --font: "Kreon", "Segoe UI", sans-serif;
@@ -43,7 +37,7 @@
 /* sidebar collapsed → every page shifts together */
 body:has(.sidebar.collapsed) { --sidebar-w: 110px; }
 
-/* ---------- 2. BASE ---------- */
+/* ----------BASE ---------- */
 html,
 body {
   margin: 0;
@@ -59,7 +53,7 @@ body {
 h1, h2, h3, h4 { font-family: var(--font-title); }
 
 
-/* ---------- 3. SIDEBAR ---------- */
+/* ----------SIDEBAR ---------- */
 .sidebar {
   width: 270px;
   position: fixed;
@@ -165,7 +159,7 @@ body.admin-dashboard { --role-accent: #ffe600; }
 body.user-dashboard  { --role-accent: #4ade80; }
 
 
-/* ---------- 4. SHARED PAGE LAYOUT ---------- */
+/* ---------- SHARED PAGE LAYOUT ---------- */
 .topbar,
 .admin-board {
   margin-left: var(--sidebar-w);
@@ -379,7 +373,7 @@ body.user-dashboard  { --role-accent: #4ade80; }
 }
 
 
-/* ---------- 5. DASHBOARD PAGE ---------- */
+/* ---------- DASHBOARD PAGE ---------- */
 .content {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -476,7 +470,7 @@ body.user-dashboard  { --role-accent: #4ade80; }
 .admin-board .attendance-table td:nth-child(2) { width: 28%; }
 
 
-/* ---------- 6. GYM QR CODE PAGE ---------- */
+/* ---------- GYM QR CODE PAGE ---------- */
 .qr-code {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
@@ -575,7 +569,7 @@ body.user-dashboard  { --role-accent: #4ade80; }
 .qr-code .notice p + p { margin-top: 6px; }
 
 
-/* ---------- 7. MEMBERS PAGE ---------- */
+/* ----------MEMBERS PAGE ---------- */
 .members-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -756,7 +750,7 @@ body.user-dashboard  { --role-accent: #4ade80; }
 .members-content #form-message:empty { display: none; }
 
 
-/* ---------- 8. RESPONSIVE ---------- */
+/* ---------- RESPONSIVE ---------- */
 @media (max-width: 1100px) {
   .qr-code { grid-template-columns: minmax(0, 1fr); }
   .qr-code .gym-qr-code,
@@ -810,7 +804,7 @@ body.user-dashboard  { --role-accent: #4ade80; }
 }
 
 
-/* ---------- 9. ATTENDANCE PAGE ---------- */
+/* ---------- ATTENDANCE PAGE ---------- */
 .attendance-board {
   margin-left: var(--sidebar-w);
   min-height: 100vh;
@@ -993,9 +987,6 @@ body.user-dashboard  { --role-accent: #4ade80; }
 }
 
 
-
-
-
 /* settings dashboard cinenter lang */
 .settings-content {
   margin-left: 300px;
@@ -1023,3 +1014,443 @@ body.user-dashboard  { --role-accent: #4ade80; }
   border-radius: 6px;
   cursor: pointer;
 }
+/* ---------- ROUTINE PLAN PAGE ---------- */
+.routine-content {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  padding: 0 40px 40px 0;
+  background: var(--page-bg);
+  font-family: var(--font);
+  color: var(--pink);
+  transition: margin-left 0.3s;
+}
+
+/* same title as every other page */
+.routine-content .routine-header h1 {
+  margin: 0 0 22px;
+  padding: 18px 0 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--yellow);
+}
+
+/* two panels: days (left) + exercises (right) */
+.routine-panel {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* ----- left: day buttons ----- */
+.routine-panel .day-names {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 450px;
+  padding: 24px 12px;
+  background: var(--sidebar-bg);
+  border-radius: 16px;
+}
+
+.routine-panel .day-names button {
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: #4a4a4a;
+  color: var(--pink);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+.routine-panel .day-names button:hover,
+.routine-panel .day-names button.active {
+  background: var(--yellow);
+  color: #000;
+}
+
+/* ----- right: exercise list ----- */
+.routine-panel .day-list {
+  min-width: 0;
+  min-height: 450px;
+  padding: 18px 26px 20px;
+  background: var(--card-bg);
+  border-radius: var(--radius-card);
+}
+
+.routine-panel .list-od-days { margin-bottom: 14px; }
+
+.routine-panel .list-od-days h2,
+#current-day {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--yellow);
+}
+
+.table-routine {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.table-routine th {
+  padding: 0 0 12px;
+  text-align: left;
+  font-weight: 500;
+  font-size: 1.15rem;
+  color: var(--yellow);
+  border-bottom: 1px solid #b9aaaa;
+}
+
+.table-routine td {
+  padding: 14px 0;
+  color: var(--pink);
+  border-bottom: 1px solid #b9aaaa;
+}
+
+.table-routine tbody tr:last-child td { border-bottom: none; }
+
+/* column widths: Exercise / Sets / Reps / Remove */
+.table-routine th:nth-child(1),
+.table-routine td:nth-child(1) { width: 40%; }
+.table-routine th:nth-child(2),
+.table-routine td:nth-child(2) { width: 20%; }
+.table-routine th:nth-child(3),
+.table-routine td:nth-child(3) { width: 20%; }
+
+/* "Remove" – muted, turns yellow on hover */
+.table-routine td:last-child,
+.table-routine td:last-child button {
+  color: var(--muted-light);
+  text-align: right;
+}
+.table-routine td:last-child button {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.table-routine td:last-child button:hover { color: var(--yellow); }
+
+.routine-panel .gym-notice p {
+  margin: 14px 0 0;
+  color: var(--muted-light);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .routine-content { margin-left: 0; padding: 0 16px 24px; }
+  .routine-panel { grid-template-columns: 1fr; }
+  .routine-panel .day-names {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: 14px;
+  }
+  .routine-panel .day-names button { width: auto; flex: 1 1 140px; }
+  .routine-panel .day-list { min-height: 0; padding: 16px; }
+}
+
+#current-day .day-type {
+  margin-left: 10px;
+  font-size: 22px;
+  color: var(--yellow);
+}
+.routine-panel .gym-notice[hidden] { display: none; }
+.routine-content .routine-panel .day-list {
+  margin-left: 20px;
+}
+
+
+/* ----------FOOD LIST PAGE ---------- */
+
+.foodlist-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  column-gap: 20px;
+  row-gap: 0;
+  align-items: center;
+  margin-left: var(--sidebar-w);
+  padding: 0 40px 0 0;
+  background: var(--page-bg);
+  font-family: var(--font);
+  color: var(--pink);
+  transition: margin-left 0.3s;
+}
+
+.foodlist-content .food-header { display: contents; }
+
+.foodlist-content .food-header h1 {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0 0 14px;
+  padding: 18px 0 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--yellow);
+}
+
+.foodlist-content .foodlist-container { grid-column: 1; grid-row: 2; min-width: 0; }
+
+.foodlist-content .food-search-bar input {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-field);
+  background: var(--field-bg);
+  color: #333;
+  font-family: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+.foodlist-content .food-search-bar input::placeholder { color: var(--muted-light); }
+.foodlist-content .food-search-bar input:focus { box-shadow: 0 0 0 2px var(--yellow); }
+
+.add-food-button {
+  grid-column: 2;
+  grid-row: 2;
+  height: 34px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--btn-gray);
+  color: var(--yellow);
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+.add-food-button:hover { filter: brightness(1.15); }
+
+/* ----- food table panel ----- */
+.food-panel {
+  min-height: 360px;
+  margin: 18px 40px 40px var(--sidebar-w);
+  padding: 22px 36px 20px;
+  background: var(--card-bg);
+  border-radius: var(--radius-card);
+  font-family: var(--font);
+  color: var(--pink);
+  transition: margin-left 0.3s;
+}
+
+.foodlist-content .food-panel { grid-column: 1 / -1; margin: 18px 0 40px; }
+
+.food-table-container { overflow-x: auto; }
+
+.food-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.food-table th {
+  padding: 0 0 12px;
+  text-align: left;
+  font-weight: 500;
+  font-size: 1.15rem;
+  white-space: nowrap;
+  color: var(--yellow);
+  border-bottom: 1px solid #b9aaaa;
+}
+
+.food-table td {
+  padding: 14px 0;
+  white-space: nowrap;
+  color: var(--pink);
+  border-bottom: 1px solid #b9aaaa;
+}
+
+.food-table tbody tr:last-child td { border-bottom: none; }
+
+.food-table th:nth-child(1),
+.food-table td:nth-child(1) { width: 34%; }
+.food-table th:nth-child(2),
+.food-table td:nth-child(2) { width: 22%; }
+.food-table th:nth-child(3),
+.food-table td:nth-child(3) { width: 22%; }
+
+/* Edit - Delete as text links */
+.food-table td button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--pink);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.food-table td button:hover { color: var(--yellow); text-decoration: underline; }
+
+
+.food-table td span { font-size: 0; }
+.food-table td span::before {
+  content: "-";
+  margin: 0 6px;
+  font-size: 0.95rem;
+  color: var(--pink);
+}
+
+.food-note p {
+  margin: 14px 0 0;
+  color: #b9aaaa;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .foodlist-content { margin-left: 0; padding: 0 16px; grid-template-columns: 1fr; row-gap: 12px; }
+  .foodlist-content .foodlist-container,
+  .add-food-button { grid-column: 1; }
+  .foodlist-content .foodlist-container { grid-row: 2; }
+  .add-food-button { grid-row: 3; width: 100%; }
+  .foodlist-content .food-panel { grid-row: 4; }
+  .food-panel { margin: 18px 16px 24px; padding: 16px; }
+}
+
+/* ----------SETTINGS PAGE ---------- */
+
+.settings-content {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  padding: 0 40px 40px 0;
+  background: var(--page-bg);
+  font-family: var(--font);
+  color: var(--pink);
+  transition: margin-left 0.3s;
+}
+
+.settings-content .settings-header h1 {
+  margin: 0 0 22px;
+  padding: 18px 0 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--yellow);
+}
+
+/* outer wrapper = 2 x 2 grid of cards */
+.settings-content > .settings-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+
+.settings-panel > .settings-gym,
+.settings-panel > .settings-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 20px;
+  row-gap: 6px;
+  min-width: 0;
+  min-height: 170px;
+  padding: 18px 24px 22px;
+  background: var(--card-bg);
+  border-radius: var(--radius-card);
+}
+
+.settings-content h2 {
+  flex: 0 0 100%;
+  margin: 0 0 4px;
+  font-family: var(--font-title);
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--yellow);
+}
+
+/* field groups */
+.gym-names,
+.member-name,
+.account-password,
+.changuing-password { flex: 0 0 100%; }
+
+.open-close-time,
+.form-group { flex: 1 1 calc(50% - 10px); min-width: 0; }
+
+.settings-content label {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.85rem;
+  color: var(--pink);
+}
+
+
+.settings-content input {
+  display: block;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 4px solid var(--frame-gray);
+  border-radius: var(--radius-field);
+  background: var(--field-bg);
+  color: #333;
+  font-family: inherit;
+  font-size: 0.95rem;
+  outline: none;
+}
+.settings-content input:focus { border-color: var(--yellow-soft); }
+
+.settings-note {
+  flex: 0 0 100%;
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--pink);
+}
+
+/* buttons */
+.save-button {
+  flex: 0 0 auto;
+  margin-top: 12px;
+  padding: 8px 26px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--btn-gray);
+  color: var(--yellow);
+  font-family: var(--font);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.1s;
+}
+.save-button:hover { filter: brightness(1.15); }
+.save-button:active { transform: translateY(1px); }
+
+@media (max-width: 900px) {
+  .settings-content { margin-left: 0; padding: 0 16px 24px; }
+  .settings-content > .settings-panel { grid-template-columns: 1fr; }
+}
+.settings-content .save-button {
+  width: auto;
+  height: auto;
+  min-width: 86px;
+  white-space: nowrap;
+  margin-left: 0;
+  align-self: flex-start;
+}
+  settings-content 
+.settings-header,
+.settings-content 
+.settings-header h1 {
+  text-align: left;
+  justify-content: flex-start;
+}
+.settings-content h2,
+.settings-content label,
+.settings-content .settings-note { text-align: left; }
