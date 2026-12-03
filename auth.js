@@ -41,3 +41,40 @@ function logout() {
 document.querySelectorAll('.nav-link[href="index.html"]').forEach((link) => {
     link.addEventListener('click', () => localStorage.clear());
 });
+
+// apiFetch() = like fetch(), but with the login token added. Used by admin-qr.js and member_qr.js.
+// Difference from api(): you pass normal fetch options (headers + a body that is ALREADY JSON text).
+// Two deliberate differences:
+//  - 403 is NOT a redirect here: the scan route also uses 403 for "membership expired" and
+//    "account deactivated", and the admin must SEE that message instead of being sent to the login page.
+//  - a network failure is NOT caught: it reaches the caller as a TypeError (admin-qr.js relies on that).
+async function apiFetch(url, options = {}) {
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            ...(options.headers || {}),
+            Authorization: 'Bearer ' + localStorage.getItem('token')
+        }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {          // logged out or session expired
+        logout();
+        throw new Error('Not logged in');
+    }
+    if (!response.ok) {
+        throw new Error(data.message || 'Request failed (' + response.status + ')');
+    }
+    return data;
+}
+
+// requireRole('admin') = "only this role may stay on this page".
+// Not logged in, or the wrong role: go to the login page and return false.
+function requireRole(role) {
+    if (!localStorage.getItem('token') || localStorage.getItem('role') !== role) {
+        window.location.replace('index.html');
+        return false;
+    }
+    return true;
+}
