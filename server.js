@@ -4,7 +4,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt'); // If bcrypt will not install on a teammate's PC, use 'bcryptjs' instead (same functions)
 const jwt = require('jsonwebtoken');
-const QRcode = require('qrcode');
+const QRCode = require('qrcode');
 const crypto = require('crypto');
 
 
@@ -513,23 +513,7 @@ mongoose.connect(process.env.MONGO_URI)
 
     const COOLDOWN_MINUTES = 1;   // a member cannot scan again within this many minutes    
 
-    function addDaysYmd (ymd, days) {
-        const d = new Date(ymd + 'T00:00:00Z');
-        d.setUTCDate(d.getUTCDate() + days);
-        return d.toISOString().slice(0, 10);
-    }
-
-    function membershiptStatus(expiryValue, today, graceDays = 3) {
-        const expiry = toYmd(expiryValue);
-        if (!expiry) return { status: 'expired', graceDaysLeft: null };
-        if (today <= expiry) return { status: 'active', graceDaysLeft: null };
-        
-        const graceEnd = addDaysYmd(expiry, graceDays);
-        if (today <= graceEnd) return { status: 'grace', expiry, graceEnd };
-    return { status: 'expired', expiry, graceEnd };
-    }
-
-    async function closedOldVisits(today,gym, memberId) {
+    async function closeOldVisits(today,gym, memberId) {
         const filter = {date: {$lt: today}, timeOut: null};
         if (memberId) filter.memberId = memberId;
 
@@ -537,7 +521,7 @@ mongoose.connect(process.env.MONGO_URI)
          const closeTime = (gym && gym.closeTime) || '21:00';
 
          for (const visit of openVisits) {
-            let closeAt = newDate(`${visit.date}T${closeTime}:00+08:00`);
+            let closeAt = new Date(`${visit.date}T${closeTime}:00+08:00`);
             if (closeAt < visit.timeIn) closeAt = visit.timeIn;
             visit.timeOut = closeAt;
             visit.autoClosed = true;
@@ -620,7 +604,7 @@ app.post('/api/attendance/scan', authRequired, async (req, res) => {
             }
 
             // INSERTED: CHECK MEMBERSHIP (TIME IN ONLY)
-            const membership = membershipStatus(member.membershipExpiry, today, gym.graceDays ?? 3);
+            const membership = membershipStatus(member);
             if (membership.status === 'expired') {
                 return res.status(403).json({
                     message: 'Your membership has expired. Please see the front desk.'
@@ -644,6 +628,7 @@ app.post('/api/attendance/scan', authRequired, async (req, res) => {
 
             // INSERTED: GRACE PERIOD WARNING (the scan still works)
             if (membership.status === 'grace') {
+                const left = membership.graceDaysLeft
                 reply.warning = `Your membership expired on ${membership.expiry}. Please renew by ${membership.graceEnd}.`;
             }
 
@@ -656,7 +641,7 @@ app.post('/api/attendance/scan', authRequired, async (req, res) => {
     }
 });
 
-function requiredRole(role) {
+/*function requiredRole(role) {
     return (req, res, next) => {
         try{
             const header = req.headers.authorization || '';
@@ -672,7 +657,7 @@ function requiredRole(role) {
             res.status(401).json({ message: 'Please Login Again.' });
         }
     };
-}
+}*/
 
 function newQrToken(){
     return crypto.randomBytes(16).toString('hex');  
@@ -682,7 +667,7 @@ function newQrToken(){
 async function getOrCreateGym() {
     let gym = await Gym.findOne();
     if (!gym) {
-        gym = await Gym.create({name: 'Gym Wrath', qrToken: newQrtoken()});
+        gym = await Gym.create({name: 'Gym Wrath', qrToken: newQrToken()});
     }
     return gym;
 }
@@ -698,19 +683,19 @@ async function buildQrReply(gym, req) {
 
 // ROUTE: ADMIN SHOWS THE CURRENT GYM QR
 
-/*app.get('/api/admin/qr', requireRole('admin'), async (req, res) => {
+app.get('/api/admin/qr', authRequired, adminOnly, async (req, res) => {
     try {
         const gym = await getOrCreateGym();
         res.json(await buildQrReply(gym, req));
     } catch (error) {
-        console.error('QR QR error:', error);
+        console.error('QR error:', error);
         res.status(500).json({ message: 'Server error generating QR code.' });
     }
     });
 
 // ROUTE: ADMIN GENERATES A NEW QR (the old printed code stops working)
 
-app.post('/api/admin/qr/regenerate', requireRole('admin'), async (req, res) => {
+app.post('/api/admin/qr/regenerate', authRequired, adminOnly, async (req, res) => {
     try{
         const gym = await getOrCreateGym();
         gym.qrToken = newQrToken();
@@ -721,4 +706,3 @@ app.post('/api/admin/qr/regenerate', requireRole('admin'), async (req, res) => {
         res.status(500).json({ message: 'Server error regenerating QR code.' });
     }
     });
-*/

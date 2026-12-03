@@ -24,7 +24,7 @@ async function  loadQr(){
         const data = await apiFetch('api/admin/qr');
         showQr(data);       
     } catch (err){
-        messageEl.textContent = err.messageEl;
+        messageEl.textContent = err.message;
     }
 }
   // 4. "Generate New Code" button
