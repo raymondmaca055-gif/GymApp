@@ -19,9 +19,13 @@ const memberSchema = new mongoose.Schema({
 // 2. ATTENDANCE COLLECTION ('attendance')
 const attendanceSchema = new mongoose.Schema({
     memberId: { type: mongoose.Schema.Types.ObjectId, ref: 'Member', required: true },
-    date: { type: String, required: true }, // Format: "YYYY-MM-DD"
+    date: { type: String, required: true },          // "YYYY-MM-DD"
     timeIn: { type: Date, default: Date.now },
-    timeOut: { type: Date }
+    timeOut: { type: Date },
+    autoClosed: { type: Boolean, default: false },       // closed by the system at closing time
+    editedByAdmin: { type: Boolean, default: false },    // an admin corrected it
+    editReason: { type: String, default: '' },
+    editedAt: { type: Date }
 });
 
 // 3. FOOD LOGS COLLECTION ('foodlogs')
@@ -40,10 +44,16 @@ const foodSchema = new mongoose.Schema({
 
 // 5. WORKOUT ROUTINES COLLECTION ('routines')
 const routineSchema = new mongoose.Schema({
-    title: { type: String, required: true },
-    goal: { type: String, required: true }, // e.g., "Weight Loss", "Muscle Gain"
-    dayOfWeek: { type: String, required: true }, // e.g., "Monday"
-    exercises: [{ type: String }] // List of exercises
+    dayOfWeek: { type: String, required: true, unique: true,
+                 enum: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] },
+    title: { type: String, required: true,
+             enum: ['Push', 'Pull', 'Legs', 'Whole body', 'Rest'] },
+    exercises: [{
+        _id: false,
+        name: { type: String, required: true, trim: true },
+        sets: { type: Number, required: true },
+        reps: { type: Number, required: true }
+    }]
 });
 
 // 6. GYMS COLLECTION ('gyms')
