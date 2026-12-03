@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Wrath - User Dashboard</title>
+
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
+
+    <link rel="stylesheet" href="users.css">
+</head>
+
+<body class="dashboard user-dashboard">
+    <div class="phone-frame">
+
+        <header class="app-logo">
+            <a href="users-dashboard.html" class="logo">
+                <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
+            </a>
+            <button type="button" class="toggler menu-toggler" id="menu-btn" aria-label="Toggle menu">
+                <span class="material-symbols-rounded">menu</span>
+            </button>
+        </header>
+
+        <main class="user-board">
+            <section class="member-name">
+            <header>    
+                            <!------this is the part na may js and database kasi kukunin ung existing users then magdidisplay ung name nila once mag login examples lang tong 'jes'-->
+                    <h1>Hi, <span id="users-name">jes</span></h1>
+                <div class="members=status">
+                    <!-----Dito ule cacall ung js para sa membership status-->
+                    <span class="status-active" id="membership-status">Membership Active</span>
+                    <span class="status-expiry" id="membership-expiry">Expired December 1, 2027</span>
+                </div>
+            </header>
+            </section>
+
+            <section class="first-left-panel">
+                <div class="time-in-stats">
+                    <span class="label">Time In</span>
+                    <h2 class="in-value" id="TimeIn">6:30 PM</h2>
+                    <p class="loob-value" id="inside">still inside</p>
+                </div>
+            </section>
+
+            <section class="stats-week">
+                <p>This week</p>
+                <!-----js na maginidicate ilang beses nag in ung members sa isang buwan-->
+                <div class="week-chart" id="weekly-chart">
+                    <span class="bar" style="--bar-value:35%;"></span>
+                </div>
+                
+                <!---- js where the how many visits user did in every week -->
+                <p class="visits" id="weekly-visits">4 visits</p>
+            </section>
+
+            <section class="routine-today">
+            <div class="routine-plan-today">
+                <p>Today's Routine</p>
+                <!----(JS) na ifefetch ung sa routine plan ng admin dashboard-->
+                <h2 class="routine-value" id="today-routine">Push Day</h2>
+               
+                         <!------(JS)navigate pages to Calendar-->
+                <a href="      " class="calendar-routine">Calendar
+                <span class="material-symbols-rounded">chevron_right</span>
+                </a>
+            </div>
+                <!-----(JS) dito na magiindicate ung mga sugesstion work out na nasa admin routine plan-->
+                <ul class="exrecise" id="today-exercise">
+                   <li> <span class="exercise-name">Exxercise Name</span>
+                    <span class="exercise-name">sets</span>
+                    <span class="exercise-name">reps</span>
+                   </li>
+                </ul>
+                <p>Suggestion only. Ask foir a trainer id unsure</p>
+            </section>
+
+            <section class="bmi-track">
+                <div class="bmi-stats">
+                    <p>BMI</p>
+                    <!-------js connected sya sa BMI Planning na mag fefetch sa users height and weight-->
+                    <h2 class="value" id="bmi-value">22.4</h2>
+                     <p class="value" id="bmi-behavior">Normal</p>
+                </div>
+            </section>    
+
+              <section class="calories-track">
+                <div class="calories-stats">
+                    <p>Calories today</p>
+                    <!-------js connected sya sa BMI Planning na mag fefetch sa users height and weight-->
+                    <h2 class="value" id="calories-value">1,250</h2>
+                     <p class="value">kcal logged</p>
+                </div>
+            </section>   
+              </main> 
+            
+        <footer class="bottom-button">
+            <nav class="bottom-nav">
+                <ul class="footer-nav">
+
+                    <li class="nav-item">
+                        <a href="users-dashboard.html" class="nav-link active">
+                            <span class="material-symbols-rounded">home</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                                
+                        <a href="users-attendance.html" class="nav-link ">
+                            <span class="material-symbols-rounded">checklist</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="users-qrcode.html" class="nav-link ">
+                     <span class="material-symbols-rounded">qr_code_scanner</span>
+                        </a>
+                    </li>
+`
+                    <li class="nav-item">
+                        <a href="users-planning.html " class="nav-link ">
+                            <span class="material-symbols-rounded">fitness_center</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="users-profile.html" class="nav-link ">
+                            <span class="material-symbols-rounded">person</span>
+                        </a>
+                    </li>
+                </ul>
+             </nav>
+        </footer>
+    <script src="user-dashboard.js" defer></script>
+</body>
