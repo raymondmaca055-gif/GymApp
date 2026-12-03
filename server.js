@@ -7,12 +7,10 @@ const jwt = require('jsonwebtoken');
 const QRCode = require('qrcode');
 const crypto = require('crypto');
 
+// CHANGED: Routine added (the routine plan routes need it)
+const { Member, Attendance, Gym, Routine } = require('./models');
 
-// Import your Member model from models.js
-const { Member, Attendance, Gym } = require('./models');
-
-// FIXED: stop right away if a needed secret is missing.
-// Without JWT_SECRET, every login would fail with a confusing server error.
+// Stop right away if a needed secret is missing.
 for (const name of ['MONGO_URI', 'JWT_SECRET']) {
     if (!process.env[name]) {
         console.error(`❌ Missing ${name} in your .env file.`);
@@ -25,12 +23,12 @@ const app = express();
 app.use(express.json());
 app.use((req, res, next) => {
     const p = req.path.toLowerCase();
-    const blocked = ['/server.js', '/models.js', '/package.json', '/package-lock.json', '/readme.md'];
+    const blocked = ['/server.js', '/models.js', '/package.json', '/package-lock.json', '/readme.md', '/.env'];
     if (blocked.includes(p) || p.startsWith('/node_modules')) return res.status(404).end();
     next();
 });
 app.use(express.static(__dirname));
-console.log("Serving files from:", __dirname);
+console.log('Serving files from:', __dirname);
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
@@ -40,9 +38,56 @@ app.get('/index.html', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// FIXED: one helper, so emails are cleaned the same way everywhere
+// ==========================================
+// SMALL HELPERS (used everywhere)
+// ==========================================
+
+// One helper, so emails are cleaned the same way everywhere
 function cleanEmail(value) {
     return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+// Typed characters are searched as plain text, not as a pattern
+function escapeRegex(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Today's date in Philippine time, "YYYY-MM-DD"
+function todayManila() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+}
+
+// "YYYY-MM-DD" + days -> "YYYY-MM-DD"
+function addDays(dateText, days) {
+    const d = new Date(dateText + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+}
+
+// A Date from the database -> "YYYY-MM-DD" in Philippine time ('' if empty).
+function dateText(d) {
+    return d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : '';
+}
+
+// "YYYY-MM-DD" text -> Date at 00:00 UTC, or null if it is not a real date.
+// (The round trip catches fake dates such as 2026-02-31.)
+function parseDateOnly(text) {
+    if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+    const d = new Date(text + 'T00:00:00Z');
+    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== text) return null;
+    return d;
+}
+
+// Whole days from one "YYYY-MM-DD" to another.
+function daysBetween(fromText, toText) {
+    return Math.round((Date.parse(toText + 'T00:00:00Z') - Date.parse(fromText + 'T00:00:00Z')) / 86400000);
+}
+
+// Add months to a "YYYY-MM-DD" text. Jan 31 + 1 month = Feb 28 (or 29), not March 3.
+function addMonths(text, months) {
+    const [y, m, d] = text.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(y, m + months, 0)).getUTCDate();   // last day of the target month
+    return new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay))).toISOString().slice(0, 10);
 }
 
 // ==========================================
@@ -53,13 +98,12 @@ app.get('/api/ping', (req, res) => {
 });
 
 // ==========================================
-// ROUTE 1: DEV-ONLY REGISTER (for making test accounts on your own computer)
+// DEV-ONLY REGISTER (for making test accounts on your own computer)
 // ==========================================
-// FIXED: this route only exists when ALLOW_DEV_REGISTER=true is in your .env,
-// and it NEVER accepts a role from the request. Everyone it creates is a "member".
+// Only exists when ALLOW_DEV_REGISTER=true is in your .env, and it NEVER accepts a role
+// from the request. Everyone it creates is a "member".
 // To make an admin: create the account here, then change its role to "admin"
-// by hand in Atlas (Browse Collections > members > edit the document).
-// Turn it off (remove the line from .env) before you deploy.
+// by hand in Atlas. Turn it off (remove the line from .env) before you deploy.
 if (process.env.ALLOW_DEV_REGISTER === 'true') {
     app.post('/api/register', async (req, res) => {
         try {
@@ -68,23 +112,19 @@ if (process.env.ALLOW_DEV_REGISTER === 'true') {
             const email = cleanEmail(body.email);
             const password = body.password;
 
-            // FIXED: check the inputs exist before using them
             if (!name || !email || typeof password !== 'string' || password.length < 8) {
                 return res.status(400).json({
                     message: 'Name, email and a password of at least 8 characters are required.'
                 });
             }
 
-            // 1. Check if email already exists
             const existingUser = await Member.findOne({ email });
             if (existingUser) {
                 return res.status(400).json({ message: 'Email is already registered.' });
             }
 
-            // 2. Scramble the password before saving
             const passwordHash = await bcrypt.hash(password, 10);
 
-            // 3. Create and save the new user (always a member)
             const newMember = await Member.create({
                 name,
                 email,
@@ -94,7 +134,6 @@ if (process.env.ALLOW_DEV_REGISTER === 'true') {
 
             res.status(201).json({ message: 'Registration successful!', memberId: newMember._id });
         } catch (error) {
-            // FIXED: details go to YOUR terminal, not to the browser
             console.error('Register error:', error);
             res.status(500).json({ message: 'Server error during registration.' });
         }
@@ -104,16 +143,16 @@ if (process.env.ALLOW_DEV_REGISTER === 'true') {
 }
 
 // ==========================================
-// ROUTE 2: LOGIN EXISTING USER
+// LOGIN
 // ==========================================
 app.post('/api/login', async (req, res) => {
     try {
-        console.log("LOGIN ATTEMPT:", req.body);
+        // CHANGED: the old console.log lines printed every typed password and every
+        // email that was tried. They are removed on purpose (data privacy).
         const body = req.body || {};
         const email = cleanEmail(body.email);
         const password = body.password;
 
-        // FIXED: check the inputs exist (bcrypt.compare crashes on a missing password)
         if (!email || typeof password !== 'string' || !password) {
             return res.status(400).json({ message: 'Please enter your email and password.' });
         }
@@ -121,38 +160,26 @@ app.post('/api/login', async (req, res) => {
         // Same message for every failure, so nobody can learn which emails exist
         const fail = () => res.status(401).json({ message: 'Invalid email or password.' });
 
-        // 1. Find the user by email
         const user = await Member.findOne({ email });
-        console.log("Looking for:", email);
 
-if (!user) {
-    console.log("Result: no account found with that email");
-} else if (user.isActive === false) {
-    console.log("Result:", user.email, "is DEACTIVATED, login will be rejected");
-} else {
-    console.log("Result:", user.email, "is ACTIVE");
-}
-        // FIXED: deactivated accounts cannot log in
+        // Deactivated accounts cannot log in for now.
         // (=== false, so old documents without the isActive field still work)
         if (!user || user.isActive === false) {
             return fail();
         }
 
-        // 2. Compare typed password with the scrambled password in MongoDB
         const isMatch = await bcrypt.compare(password, user.passwordHash);
         if (!isMatch) {
             return fail();
         }
 
-        // 3. Create a secure login token (it carries the id and the role)
         const token = jwt.sign(
             { id: user._id, role: user.role },
             process.env.JWT_SECRET,
             { expiresIn: '1d' }
         );
 
-        // 4. Send token and user role back to the frontend
-       res.json({
+        res.json({
             success: true,
             message: 'Login successful!',
             token,
@@ -165,16 +192,10 @@ if (!user) {
         res.status(500).json({ message: 'Server error during login.' });
     }
 });
-function todayManila() {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }); // "2026-11-29"
-}
 
-function addDays(dateText, days) {
-    const d = new Date(dateText + 'T00:00:00Z');
-    d.setUTCDate(d.getUTCDate() + days);
-    return d.toISOString().slice(0, 10);
-}
-
+// ==========================================
+// AUTH MIDDLEWARE
+// ==========================================
 async function authRequired(req, res, next) {
     try {
         const header = req.headers.authorization || '';
@@ -204,40 +225,12 @@ function adminOnly(req, res, next) {
     if (req.user.role !== 'admin') return res.status(403).json({ message: 'Admins only.' });
     next();
 }
+
 // =====================================================================
-// MEMBER MANAGEMENT: paste ALL of this into server.js
-//   WHERE: right after the /api/admin/dashboard route, before "const PORT = ..."
-//   NEEDS: authRequired, adminOnly, todayManila (already in your server.js)
-//   (No consent handling here: the consent checkbox was removed from the form.)
+// MEMBER MANAGEMENT
 // =====================================================================
 
 const GRACE_DAYS = 3;   // days after expiry when a member can still renew (later: from the Settings page)
-
-// A Date from the database -> "YYYY-MM-DD" in Philippine time ('' if empty).
-function dateText(d) {
-    return d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : '';
-}
-
-// "YYYY-MM-DD" text -> Date at 00:00 UTC, or null if it is not a real date.
-// (The round trip catches fake dates such as 2026-02-31.)
-function parseDateOnly(text) {
-    if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
-    const d = new Date(text + 'T00:00:00Z');
-    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== text) return null;
-    return d;
-}
-
-// Whole days from one "YYYY-MM-DD" to another.
-function daysBetween(fromText, toText) {
-    return Math.round((Date.parse(toText + 'T00:00:00Z') - Date.parse(fromText + 'T00:00:00Z')) / 86400000);
-}
-
-// Add months to a "YYYY-MM-DD" text. Jan 31 + 1 month = Feb 28 (or 29), not March 3.
-function addMonths(text, months) {
-    const [y, m, d] = text.split('-').map(Number);
-    const lastDay = new Date(Date.UTC(y, m + months, 0)).getUTCDate();   // last day of the target month
-    return new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay))).toISOString().slice(0, 10);
-}
 
 // Membership status is CALCULATED every time, never stored.
 function membershipStatus(member) {
@@ -315,7 +308,7 @@ app.get('/api/admin/members', authRequired, adminOnly, async (req, res) => {
 
         const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
         if (search) {
-            const safe = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');   // treat typed characters as plain text
+            const safe = escapeRegex(search);
             filter.$or = [{ name: new RegExp(safe, 'i') }, { email: new RegExp(safe, 'i') }];
         }
 
@@ -457,8 +450,52 @@ app.put('/api/admin/members/:id/active', authRequired, adminOnly, async (req, re
     }
 });
 
+// =====================================================================
+// ATTENDANCE: CLOSING TIME + AUTO TIME-OUT (one shared place)
+// =====================================================================
+
+// The ONLY place that knows the closing time.
+// Later, for separate weekday / weekend hours from Settings, only this function changes
+// (it already receives the date, so it can check whether that date is a weekend).
+function closeTimeFor(dateStr, gym) {
+    return (gym && gym.closeTime) || '21:00';
+}
+
+// Closes visits that were left open: timeOut = closing time, autoClosed = true.
+//   includeToday: also close today's visits once closing time has passed (for pages that READ)
+//   memberId:     only fix this one member's visits (used when scanning)
+// We run this whenever somebody reads or scans (instead of a timer), because a free host
+// goes to sleep and a sleeping server cannot run a timer.
+async function closeStaleVisits({ includeToday = false, memberId } = {}) {
+    const gym = await Gym.findOne();
+    const today = todayManila();
+
+    // "YYYY-MM-DD" text sorts correctly, so $lt works on it.
+    const days = [{ date: { $lt: today } }];
+    if (includeToday && new Date() >= new Date(`${today}T${closeTimeFor(today, gym)}:00+08:00`)) {
+        days.push({ date: today });
+    }
+
+    const filter = { timeOut: null, $or: days };
+    if (memberId) filter.memberId = memberId;
+
+    const openVisits = await Attendance.find(filter);
+    for (const visit of openVisits) {
+        const closingMoment = new Date(`${visit.date}T${closeTimeFor(visit.date, gym)}:00+08:00`);
+        // If someone scanned in after closing time, never put the time out BEFORE the time in.
+        visit.timeOut = closingMoment > visit.timeIn ? closingMoment : visit.timeIn;
+        visit.autoClosed = true;
+        await visit.save();
+    }
+}
+
+// =====================================================================
+// ADMIN DASHBOARD (display only)
+// =====================================================================
 app.get('/api/admin/dashboard', authRequired, adminOnly, async (req, res) => {
     try {
+        await closeStaleVisits({ includeToday: true });   // so "Inside now" is never stale
+
         const today = todayManila();
         const rangeStart = new Date(today + 'T00:00:00+08:00');
         const rangeEnd = new Date(addDays(today, 7) + 'T23:59:59.999+08:00');
@@ -494,7 +531,342 @@ app.get('/api/admin/dashboard', authRequired, adminOnly, async (req, res) => {
         res.status(500).json({ message: 'Server error loading the dashboard.' });
     }
 });
-// FIXED: connect to the database first, and only then start listening
+
+// =====================================================================
+// ATTENDANCE: MEMBER SHOWS A QR, ADMIN SCANS IT WITH THE WEBCAM
+// =====================================================================
+
+const COOLDOWN_MINUTES = 1;          // a member cannot scan again within this many minutes
+const QR_LIFETIME_SECONDS = 120;     // a member's QR stops working after this long
+
+// QR tokens use their OWN secret (derived from JWT_SECRET), so a QR token can never
+// be used as a login token, and a login token can never pass as a QR.
+const QR_SECRET = crypto.createHash('sha256')
+    .update(process.env.JWT_SECRET + ':member-qr')
+    .digest('hex');
+
+// Does the time in / time out for one member. Returns { status, body }.
+async function recordAttendance(member) {
+    const today = todayManila();
+    const now = new Date();
+    const cooldownMs = COOLDOWN_MINUTES * 60 * 1000;
+
+    // Fix this member's forgotten visits from earlier days (NOT today's, see note in the chat)
+    await closeStaleVisits({ memberId: member._id });
+
+    const activeSession = await Attendance.findOne({
+        memberId: member._id,
+        date: today,
+        timeOut: null
+    });
+
+    // ----- TIME OUT -----
+    if (activeSession) {
+        const elapsed = now - new Date(activeSession.timeIn);
+        if (elapsed < cooldownMs) {
+            const waitMins = Math.ceil((cooldownMs - elapsed) / 60000);
+            return { status: 429, body: { message: `${member.name} just scanned. Wait ${waitMins} more minute(s).` } };
+        }
+        // (time out is allowed even if the membership expired meanwhile)
+        activeSession.timeOut = now;
+        await activeSession.save();
+        return {
+            status: 200,
+            body: {
+                action: 'timeOut',
+                memberName: member.name,
+                message: `Goodbye, ${member.name}! Timed out.`,
+                date: today,
+                timeOut: activeSession.timeOut
+            }
+        };
+    }
+
+    // ----- TIME IN -----
+    const lastSession = await Attendance.findOne({
+        memberId: member._id,
+        date: today,
+        timeOut: { $ne: null }
+    }).sort({ timeIn: -1 });
+
+    if (lastSession) {
+        const elapsedSinceOut = now - new Date(lastSession.timeOut);
+        if (elapsedSinceOut < cooldownMs) {
+            const waitMins = Math.ceil((cooldownMs - elapsedSinceOut) / 60000);
+            return { status: 429, body: { message: `${member.name} just timed out. Wait ${waitMins} more minute(s).` } };
+        }
+    }
+
+    const membership = membershipStatus(member);
+    if (membership.status === 'expired') {
+        return { status: 403, body: { message: `${member.name}'s membership has expired. Please renew at the front desk.` } };
+    }
+
+    const newVisit = await Attendance.create({
+        memberId: member._id,
+        date: today,
+        timeIn: now,
+        timeOut: null
+    });
+
+    const body = {
+        action: 'timeIn',
+        memberName: member.name,
+        message: `Welcome, ${member.name}! Timed in.`,
+        date: today,
+        timeIn: newVisit.timeIn
+    };
+
+    if (membership.status === 'grace') {
+        const expiryText = dateText(member.membershipExpiry);
+        body.warning = `Membership expired on ${expiryText}. Must renew by ${addDays(expiryText, GRACE_DAYS)}.`;
+    }
+
+    return { status: 201, body };
+}
+
+// ---------- MEMBER: GET MY QR ----------
+// FIXED: the path is /api/member/qr again and adminOnly is removed.
+// (With adminOnly + the member check, nobody could ever get a QR.)
+// The member app calls this every minute, so the QR on screen is always fresh.
+app.get('/api/member/qr', authRequired, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Only members have a gym QR.' });
+        }
+        const token = jwt.sign(
+            { id: req.user._id, typ: 'member-qr' },
+            QR_SECRET,
+            { expiresIn: QR_LIFETIME_SECONDS }
+        );
+        const qrImage = await QRCode.toDataURL(token, {
+            width: 360,
+            margin: 2,
+            errorCorrectionLevel: 'M'
+        });
+        res.json({ qrImage, expiresIn: QR_LIFETIME_SECONDS });
+    } catch (error) {
+        console.error('Member QR error:', error);
+        res.status(500).json({ message: 'Server error generating your QR code.' });
+    }
+});
+
+// ---------- ADMIN: SCAN A MEMBER'S QR ----------
+app.post('/api/admin/attendance/scan', authRequired, adminOnly, async (req, res) => {
+    try {
+        const qrCode = (req.body || {}).qrCode;
+        if (typeof qrCode !== 'string' || !qrCode) {
+            return res.status(400).json({ message: 'No QR code received.' });
+        }
+
+        let payload;
+        try {
+            payload = jwt.verify(qrCode, QR_SECRET);
+        } catch (err) {
+            const message = err.name === 'TokenExpiredError'
+                ? 'This QR code has expired. Ask the member to reopen their app.'
+                : 'Invalid QR code.';
+            return res.status(400).json({ message });
+        }
+
+        if (payload.typ !== 'member-qr' || !mongoose.isValidObjectId(payload.id)) {
+            return res.status(400).json({ message: 'Invalid QR code.' });
+        }
+
+        const member = await Member.findById(payload.id);
+        if (!member || member.role !== 'member') {
+            return res.status(404).json({ message: 'Member not found.' });
+        }
+        if (member.isActive === false) {
+            return res.status(403).json({ message: `${member.name}'s account is deactivated.` });
+        }
+
+        const result = await recordAttendance(member);
+        res.status(result.status).json(result.body);
+    } catch (error) {
+        console.error('Attendance scan error:', error);
+        res.status(500).json({ message: 'Server error recording attendance.' });
+    }
+});
+
+// =====================================================================
+// ATTENDANCE PAGE (admin): list a day, fix or close a record
+// =====================================================================
+
+// ---------- ATTENDANCE: list one day ----------
+// GET /api/admin/attendance?date=2026-11-28&search=juan&filter=inside|auto|edited
+app.get('/api/admin/attendance', authRequired, adminOnly, async (req, res) => {
+    try {
+        await closeStaleVisits({ includeToday: true });
+
+        const date = req.query.date ? String(req.query.date) : todayManila();
+        if (!parseDateOnly(date)) return res.status(400).json({ message: 'Invalid date.' });
+
+        const filter = { date };
+
+        // Visits only store memberId, so to search by NAME we first find the matching members,
+        // then ask for visits whose memberId is IN that list.
+        const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+        if (search) {
+            const safe = escapeRegex(search);
+            const ids = await Member.distinct('_id', {
+                role: 'member',
+                $or: [{ name: new RegExp(safe, 'i') }, { email: new RegExp(safe, 'i') }]
+            });
+            filter.memberId = { $in: ids };
+        }
+
+        if (req.query.filter === 'inside') filter.timeOut = null;          // no timeOut = still inside
+        if (req.query.filter === 'auto') filter.autoClosed = true;
+        if (req.query.filter === 'edited') filter.editedByAdmin = true;
+
+        // The three cards always describe the whole day, whatever the search or filter says.
+        const [visits, insideNow, autoClosed, records] = await Promise.all([
+            Attendance.countDocuments({ date }),
+            Attendance.countDocuments({ date, timeOut: null }),
+            Attendance.countDocuments({ date, autoClosed: true }),
+            Attendance.find(filter).populate('memberId', 'name').sort({ timeIn: -1 })
+        ]);
+
+        res.json({
+            date,
+            stats: { visits, insideNow, autoClosed },
+            rows: records.map(v => ({
+                id: v._id,
+                name: v.memberId ? v.memberId.name : '(unknown member)',
+                timeIn: v.timeIn,
+                timeOut: v.timeOut || null,
+                minutes: v.timeOut ? Math.max(0, Math.round((v.timeOut - v.timeIn) / 60000)) : null,
+                autoClosed: v.autoClosed === true,
+                editedByAdmin: v.editedByAdmin === true,
+                editReason: v.editReason || ''
+            }))
+        });
+    } catch (error) {
+        console.error('Attendance list error:', error);
+        res.status(500).json({ message: 'Server error loading attendance.' });
+    }
+});
+
+// ---------- ATTENDANCE: fix or close a record ----------
+// Body: { timeOut: "17:30", reason: "Forgot to scan out" }  (time in Philippine time)
+// Works for an open visit (closes it) and for a finished one (corrects it).
+app.put('/api/admin/attendance/:id', authRequired, adminOnly, async (req, res) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid record id.' });
+
+        const record = await Attendance.findById(req.params.id);
+        if (!record) return res.status(404).json({ message: 'Record not found.' });
+
+        const { timeOut, reason } = req.body || {};
+
+        if (typeof timeOut !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOut)) {
+            return res.status(400).json({ message: 'Enter a valid time out.' });
+        }
+        const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+        if (!cleanReason) return res.status(400).json({ message: 'A reason is required.' });
+        if (cleanReason.length > 200) return res.status(400).json({ message: 'Reason is too long (200 characters max).' });
+
+        // The visit's own date + the typed time = the new moment (+08:00 is Philippine time).
+        const newTimeOut = new Date(record.date + 'T' + timeOut + ':00+08:00');
+        if (newTimeOut <= record.timeIn) return res.status(400).json({ message: 'Time out must be after time in.' });
+        if (newTimeOut > new Date()) return res.status(400).json({ message: 'Time out cannot be in the future.' });
+
+        record.timeOut = newTimeOut;
+        record.autoClosed = false;            // an admin has now checked this record
+        record.editedByAdmin = true;
+        record.editReason = cleanReason;      // kept, so the change can always be explained
+        record.editedAt = new Date();
+        await record.save();
+
+        res.json({ message: 'Record updated.' });
+    } catch (error) {
+        console.error('Attendance fix error:', error);
+        res.status(500).json({ message: 'Server error updating the record.' });
+    }
+});
+
+// =====================================================================
+// ROUTINE PLAN: one document per weekday, one plan for the whole gym
+// =====================================================================
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const ROUTINE_TYPES = ['Push', 'Pull', 'Legs', 'Whole body', 'Rest'];
+
+// GET /api/admin/routines
+// Always returns ALL seven days, in order. A day nobody has saved yet comes back as "Rest" with no
+// exercises, so the page never has to deal with a missing day.
+app.get('/api/admin/routines', authRequired, adminOnly, async (req, res) => {
+    try {
+        const saved = await Routine.find();
+        const byDay = Object.fromEntries(saved.map(r => [r.dayOfWeek, r]));
+
+        const days = DAYS.map(day => {
+            const r = byDay[day];
+            return {
+                day,
+                title: r ? r.title : 'Rest',
+                exercises: r ? r.exercises.map(e => ({ name: e.name, sets: e.sets, reps: e.reps })) : []
+            };
+        });
+
+        res.json({ days });
+    } catch (error) {
+        console.error('Routines list error:', error);
+        res.status(500).json({ message: 'Server error loading the routine plan.' });
+    }
+});
+
+
+app.put('/api/admin/routines/:day', authRequired, adminOnly, async (req, res) => {
+    try {
+        const day = req.params.day;
+        if (!DAYS.includes(day)) return res.status(400).json({ message: 'Unknown day.' });
+
+        const { title, exercises } = req.body || {};
+        if (!ROUTINE_TYPES.includes(title)) return res.status(400).json({ message: 'Choose a valid type.' });
+
+        const clean = [];
+        if (title !== 'Rest') {                                  // rest days never have exercises
+            if (!Array.isArray(exercises) || exercises.length === 0) {
+                return res.status(400).json({ message: 'Add at least one exercise, or set the day to Rest.' });
+            }
+            if (exercises.length > 20) return res.status(400).json({ message: 'A day can have at most 20 exercises.' });
+
+            for (const e of exercises) {
+                const name = e && typeof e.name === 'string' ? e.name.trim() : '';
+                const sets = Number(e && e.sets);
+                const reps = Number(e && e.reps);
+                if (!name || name.length > 60) {
+                    return res.status(400).json({ message: 'Every exercise needs a name (60 characters max).' });
+                }
+                if (!Number.isInteger(sets) || sets < 1 || sets > 20) {
+                    return res.status(400).json({ message: 'Sets must be a whole number from 1 to 20.' });
+                }
+                if (!Number.isInteger(reps) || reps < 1 || reps > 100) {
+                    return res.status(400).json({ message: 'Reps must be a whole number from 1 to 100.' });
+                }
+                clean.push({ name, sets, reps });
+            }
+        }
+
+        
+        await Routine.updateOne(
+            { dayOfWeek: day },
+            { $set: { title, exercises: clean } },
+            { upsert: true, runValidators: true }
+        );
+
+        res.json({ message: day + ' saved.', routine: { day, title, exercises: clean } });
+    } catch (error) {
+        console.error('Routine save error:', error);
+        res.status(500).json({ message: 'Server error saving the day.' });
+    }
+});
+
+// =====================================================================
+// START: connect to the database first, and only then start listening.
+// This stays at the very END, so every route above is registered first.
+// =====================================================================
 const PORT = process.env.PORT || 3000;
 
 mongoose.connect(process.env.MONGO_URI)
@@ -507,202 +879,4 @@ mongoose.connect(process.env.MONGO_URI)
     .catch(err => {
         console.error('❌ Database connection error:', err.message);
         process.exit(1);
-    });
-
-    // SERVER: MEMBER SCAN ROUTES
-
-    const COOLDOWN_MINUTES = 1;   // a member cannot scan again within this many minutes    
-
-    async function closeOldVisits(today,gym, memberId) {
-        const filter = {date: {$lt: today}, timeOut: null};
-        if (memberId) filter.memberId = memberId;
-
-        const openVisits = await Attendance.find(filter);
-         const closeTime = (gym && gym.closeTime) || '21:00';
-
-         for (const visit of openVisits) {
-            let closeAt = new Date(`${visit.date}T${closeTime}:00+08:00`);
-            if (closeAt < visit.timeIn) closeAt = visit.timeIn;
-            visit.timeOut = closeAt;
-            visit.autoClosed = true;
-            await visit.save();
-         }
-    }
-
-
-    // ROUTE: MEMBER SCANS PRINTED GYM QR (TIME IN / TIME OUT)
-
-app.post('/api/attendance/scan', authRequired, async (req, res) => {
-    try {
-        const { qrCode } = req.body;
-
-        // INSERTED: LOAD THE GYM (QR TOKEN AND SETTINGS) FROM THE DATABASE
-        const gym = await Gym.findOne();
-
-        //1. Check if they scanned Official GYM QR
-        
-        if (!gym || typeof qrCode !== 'string' || qrCode !== gym.qrToken) {
-            return res.status(400).json({message: 'Invalid QR code.'});
-        }
-
-        
-       
-        const member = await Member.findById(req.user.id || req.user._id);
-        if (!member || member.role !== 'member' || member.isActive === false) {
-            return res.status(403).json({ message: 'This account cannot use the gym scan.' });
-        }
-
-        const today = todayManila();
-        const now = new Date();
-        const cooldownMs = COOLDOWN_MINUTES * 60 * 1000;
-
-        //: CLOSE OLD OPEN VISITS (before looking at today's session)
-        await closeOldVisits(today, gym, member._id);
-
-        //2. Check if the member has an active session today
-        const activeSession = await Attendance.findOne({
-            memberId: member._id,
-            date: today,
-            timeOut: null
-        });
-
-        if (activeSession) {
-            // Prevent double scan within cooldown period
-            const elapsed = now - new Date(activeSession.timeIn);
-            if (elapsed < cooldownMs) {
-                const waitMins = Math.ceil((cooldownMs - elapsed) / 60000);
-                return res.status(429).json({
-                    message: `Please wait ${waitMins} more minute(s) before scanning again.`
-                });
-            }
-            // Valid second scan to time out
-            // (time out is allowed even if the membership expired meanwhile)
-            activeSession.timeOut = now;
-            await activeSession.save();
-            return res.json({
-                action: 'timeOut',
-                message: `Goodbye, ${member.name}! You have successfully timed out.`,
-                date: today,
-                timeOut: activeSession.timeOut      // CHANGED: was "timeout", now matches the model name
-            });
-        } else {
-            // Prevent immediate re-entry Time In right after Time Out
-            const lastSession = await Attendance.findOne({
-                memberId: member._id,
-                date: today,
-                timeOut: { $ne: null }
-            }).sort({ timeIn: -1 });
-
-            if (lastSession) {
-                const elapsedSinceOut = now - new Date(lastSession.timeOut);
-                if (elapsedSinceOut < cooldownMs) {
-                    const waitMins = Math.ceil((cooldownMs - elapsedSinceOut) / 60000);
-                    return res.status(429).json({
-                        message: `Please wait ${waitMins} more minute(s) before scanning again.`
-                    });
-                }
-            }
-
-            // INSERTED: CHECK MEMBERSHIP (TIME IN ONLY)
-            const membership = membershipStatus(member);
-            if (membership.status === 'expired') {
-                return res.status(403).json({
-                    message: 'Your membership has expired. Please see the front desk.'
-                });
-            }
-
-            // Valid first scan -> TIME IN
-            const newVisit = await Attendance.create({
-                memberId: member._id,
-                date: today,
-                timeIn: now,
-                timeOut: null
-            });
-
-            const reply = {
-                action: 'timeIn',
-                message: `Welcome, ${member.name}! You have successfully timed in.`,
-                date: today,
-                timeIn: newVisit.timeIn             // CHANGED: was "timein", now matches the model name
-            };
-
-            // INSERTED: GRACE PERIOD WARNING (the scan still works)
-            if (membership.status === 'grace') {
-                const left = membership.graceDaysLeft
-                reply.warning = `Your membership expired on ${membership.expiry}. Please renew by ${membership.graceEnd}.`;
-            }
-
-            return res.status(201).json(reply);
-        }
-
-    } catch (error) {
-        console.error('Attendance scan error:', error);
-        res.status(500).json({ message: 'Server error recording attendance.' });
-    }
-});
-
-/*function requiredRole(role) {
-    return (req, res, next) => {
-        try{
-            const header = req.headers.authorization || '';
-            const token = header.replace('Bearer ', '');
-            const payload = jwt.verify(token, process.env.JWT_SECRET);
-
-            if (role && payload.role !== role) {
-                return res.status(403).json({ message: 'Forbidden: Not Allowed.' });
-        }
-            req.user = payload;
-            next();
-        } catch (error) {
-            res.status(401).json({ message: 'Please Login Again.' });
-        }
-    };
-}*/
-
-function newQrToken(){
-    return crypto.randomBytes(16).toString('hex');  
-
-}
-
-async function getOrCreateGym() {
-    let gym = await Gym.findOne();
-    if (!gym) {
-        gym = await Gym.create({name: 'Gym Wrath', qrToken: newQrToken()});
-    }
-    return gym;
-}
-
-async function buildQrReply(gym, req) {
-    const baseUrl = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
-    const scanUrl = `${baseUrl}/scan.html?token=${gym.qrToken}`;
-    const qrImage = await QRCode.toDataURL(scanUrl, { width: 300, margin: 2 });
-    return{gymName: gym.name, scanUrl, qrImage};
-
-}
-
-
-// ROUTE: ADMIN SHOWS THE CURRENT GYM QR
-
-app.get('/api/admin/qr', authRequired, adminOnly, async (req, res) => {
-    try {
-        const gym = await getOrCreateGym();
-        res.json(await buildQrReply(gym, req));
-    } catch (error) {
-        console.error('QR error:', error);
-        res.status(500).json({ message: 'Server error generating QR code.' });
-    }
-    });
-
-// ROUTE: ADMIN GENERATES A NEW QR (the old printed code stops working)
-
-app.post('/api/admin/qr/regenerate', authRequired, adminOnly, async (req, res) => {
-    try{
-        const gym = await getOrCreateGym();
-        gym.qrToken = newQrToken();
-        await gym.save();
-        res.json(await buildQrReply(gym, req));
-    } catch (error) {
-        console.error('QR regenerate error:', error);
-        res.status(500).json({ message: 'Server error regenerating QR code.' });
-    }
     });

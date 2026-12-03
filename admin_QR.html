@@ -47,9 +47,9 @@
                           <span class="nav-label"> Attendance</span>
                     </a>
                 </li>     <li class="nav-item">
-                    <a href="admin_QR.html" class="nav-link active">
-                          <span class="material-symbols-rounded">qr_code_scanner</span>
-                          <span class="nav-label"> Gym QR code</span>
+                   <a href="admin_QR.html" class="nav-link active">
+                    <span class="material-symbols-rounded">qr_code_scanner</span>
+                    <span class="nav-label"> Scan Members</span>
                     </a>
                 </li>     <li class="nav-item">
                     <a href="admin_routine.html" class="nav-link">
@@ -80,44 +80,39 @@
 
 
         <main class="admin-board">
-        <header>
-            <h1>Gym QR code</h1>
-        </header>
-        <!-----Left Panel QR CODE-->
-        <div class="qr-code">
-            <section class="gym-qr-code">
-                <h2>Gym Wrath</h2>
+    <header>
+        <h1>Scan Member QR</h1>
+    </header>
 
-                <div id="qr-container">
-                    <!------dito lalagay yung qr picture natin -->
-                    
-                </div>
+    <div class="qr-code">
+        <!-- Left panel: camera -->
+        <section class="gym-qr-code">
+            <h2>Gym Wrath</h2>
 
-                <div class="qr-buttons">
+            <select id="camera-select"></select>
+            <div id="reader" style="width: 360px; max-width: 100%;"></div>
+            <div id="scan-result" style="margin-top: 12px; font-weight: bold;"></div>
+        </section>
 
-                    <button type="button" id="btn-print-qr" class="btn-print">Print </button>
-                    <button type="button" id="btn-print-qr" class="btn-print">Generate New Code </button>
-                </div>
-            </section>
+        <!-- Right panel: instructions -->
+        <section class="qr-instruction">
+            <h2>How to use</h2>
+            <ol>
+                <li>Allow camera access when the browser asks.</li>
+                <li>The member opens their app and shows their QR.</li>
+                <li>Hold it in front of the camera. It times them in or out automatically.</li>
+            </ol>
 
-            <!---Right Panel Instructions-->
-              <section class="qr-instruction">
-                <h2>How to use</h2>
-                <ol>
-                    <li>Press Print.</li>
-                    <li>Put the paper at the entrance.</li>
-                    <li>Members scan it with their phone camera to time in and out.</li>
-                </ol>
+            <div class="notice">
+                <p>A member's QR expires after 2 minutes. If it says expired, ask them to reopen their app.</p>
+            </div>
+        </section>
+    </div>
+</main>
 
-                <div class="notice">
-                    <p>Generating a new code stops the old printed one from working.</p>
-                    <p>The print view shows only the gym name and the QR.</p>
-                </div>
-              </section>
-        </div>
-        </main>
-
-
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="script.js" defer></script>
+    <script src="auth.js"></script>
+    <script src="admin-qr.js"></script>
     
 </body>
