@@ -1,59 +1,61 @@
 (function () {
+    requireRole('admin');
 
-    requireRole('admin'); // Only admins can access this page
+    const cameraSelect = document.getElementById('camera-select');
+    const resultEl = document.getElementById('scan-result');
 
-const gymNameEl = document.getElementById('gym-name');
-const qrImageEl = document.getElementById('qr-image');
-const scanUrlEl = document.getElementById('scan-url');
-const messageEl = document.getElementById('message');
-const printBtn = document.getElementById('btn-print-qr');
-const regenerateBtn = document.getElementById('btn-regenerate-qr');
-const logoutLink = document.getElementById('logout-link');
+    const scanner = new Html5Qrcode('reader');
+    let busy = false;   // stops the same QR being sent many times while it is in front of the camera
 
-// 2. Put a server reply on the page.
-function showQr(data){
-    gymNameEl.textContent = data.gymName;
-    qrImageEl.src = data.qrImage;
-    scanUrlEl.textContent = data.scanUrl;
-
-}
-// 3. When the page opens, ask the server for the current QR
-async function  loadQr(){
-    messageEl.textContent ='';
-    try{
-        const data = await apiFetch('api/admin/qr');
-        showQr(data);       
-    } catch (err){
-        messageEl.textContent = err.message;
-    }
-}
-  // 4. "Generate New Code" button
- regenerateBtn.addEventListener('click', async () => {
-    // Ask first: the old printed code stops working
-    if (!confirm('Generate a new QR code? The old printed code will stop working.')) {
-      return;
+    function showResult(text, kind, warning) {
+        resultEl.style.color = kind === 'ok' ? 'green' : 'red';
+        resultEl.textContent = text + (warning ? '  ⚠ ' + warning : '');
     }
 
-    messageEl.textContent = '';
-    try {
-      const data = await apiFetch('/api/admin/qr/regenerate', { method: 'POST' });
-      showQr(data);
-      messageEl.textContent = 'New QR code generated. Print it and replace the old one.';
-    } catch (err) {
-      messageEl.textContent = err.message;
+    async function onScan(decodedText) {
+        if (busy) return;
+        busy = true;
+        try {
+            const data = await apiFetch('/api/admin/attendance/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ qrCode: decodedText })
+            });
+            showResult(data.message, 'ok', data.warning);
+        } catch (err) {
+            showResult(err.message, 'error');
+        }
+        setTimeout(() => { busy = false; }, 3000);   // ready for the next member
     }
-  });
-// 5. "Print" button: opens the browser's print window
-  printBtn.addEventListener('click', () => {
-    window.print();
-  });
-// 6. Logout: clear the saved login and go back to the login page (logout() is in auth.js)
-  logoutLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    logout();
 
-    });
+    async function startCamera(cameraId) {
+        if (scanner.isScanning) await scanner.stop();
+        await scanner.start(
+            cameraId,
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            onScan,
+            () => {}
+        );
+    }
 
-    loadQr(); // Load the QR code when the page loads
+    async function init() {
+        try {
+            const cameras = await Html5Qrcode.getCameras();
+            if (!cameras.length) throw new Error('No camera found.');
 
-    })();
+            cameras.forEach((cam, i) => {
+                const opt = document.createElement('option');
+                opt.value = cam.id;
+                opt.textContent = cam.label || `Camera ${i + 1}`;
+                cameraSelect.appendChild(opt);
+            });
+            cameraSelect.addEventListener('change', () => startCamera(cameraSelect.value));
+
+            await startCamera(cameras[0].id);
+        } catch (err) {
+            showResult('Cannot open the camera: ' + (err.message || err), 'error');
+        }
+    }
+
+    init();
+})();
