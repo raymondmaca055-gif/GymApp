@@ -44,7 +44,9 @@ const foodSchema = new mongoose.Schema({
 
 // 5. WORKOUT ROUTINES COLLECTION ('routines')
 const routineSchema = new mongoose.Schema({
-    dayOfWeek: { type: String, required: true, unique: true,
+    // Whose routine this is. One member has up to 7 documents here (one per weekday).
+    memberId: { type: mongoose.Schema.Types.ObjectId, ref: 'Member', required: true },
+    dayOfWeek: { type: String, required: true,
                  enum: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] },
     title: { type: String, required: true,
              enum: ['Push', 'Pull', 'Legs', 'Whole body', 'Rest'] },
@@ -56,10 +58,18 @@ const routineSchema = new mongoose.Schema({
     }]
 });
 
+// One document per member per weekday. This is also what makes the "upsert" in server.js safe:
+// saving Monday twice for the same member updates one document instead of creating two.
+routineSchema.index({ memberId: 1, dayOfWeek: 1 }, { unique: true });
+
 // 6. GYMS COLLECTION ('gyms')
 const gymSchema = new mongoose.Schema({
-    name: { type: String, required: true },
-    qrToken: { type: String, required: true, unique: true }
+    name: { type: String, default: 'Gym Wrath', trim: true },
+    // No longer required: members now show a QR and the admin scans it, so the gym has no QR of its own.
+    qrToken: { type: String, unique: true },
+    openTime: { type: String, default: '06:00' },    // "HH:mm", Philippine time
+    closeTime: { type: String, default: '21:00' },   // "HH:mm", open visits are closed at this time
+    graceDays: { type: Number, default: 3 }          // days after expiry when a member can still renew
 });
 
 // Compile into Models

@@ -1,11 +1,17 @@
 // admin-routine.js: connects admin_routine.html to the server.
+// The admin picks a MEMBER, then adds, edits and removes exercises for each weekday of that member's routine.
 // Load order in the HTML: script.js, auth.js, then this file.
 (() => {
+    if (!requireRole('admin')) return;     // not an admin: go to the login page before anything loads
     const $ = (id) => document.getElementById(id);
 
     // ---------- 0. Make a missing id easy to find ----------
     const needed = [
-        'day-list',          // the 7 day buttons are built here
+        'member-search',     // text box that filters the member list
+        'member-select',     // <select> of members
+        'member-prompt',     // "Choose a member..." / loading / error text
+        'routine-panel',     // the whole editor (hidden until a member is chosen)
+        'day-names',         // the 7 day buttons are built here
         'day-heading',       // "Monday"
         'routine-type',      // <select>: Push, Pull, Legs, Whole body, Rest
         'exercise-section',  // wrapper around the exercise table AND the add button (hidden on rest days)
@@ -21,7 +27,11 @@
     }
 
     // ---------- 1. Page elements ----------
-    const dayList         = $('day-list');
+    const memberSearch    = $('member-search');
+    const memberSelect    = $('member-select');
+    const memberPrompt    = $('member-prompt');
+    const routinePanel    = $('routine-panel');
+    const dayList         = $('day-names');
     const dayHeading      = $('day-heading');
     const typeSelect      = $('routine-type');
     const exerciseSection = $('exercise-section');
@@ -29,13 +39,18 @@
     const addBtn          = $('add-exercise');
     const saveBtn         = $('save-day');
     const message         = $('routine-message');
+    const restNotice      = $('rest-notice');       // optional: "Rest days have no exercises"
 
     const SHORT = {
         Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu',
         Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun'
     };
 
-    let plan = [];                 // the 7 days exactly as the server has them
+    const PROMPT_TEXT = memberPrompt.textContent;   // the default "Choose a member..." sentence
+
+    let allMembers = [];           // every member, from the server
+    let selectedMemberId = '';     // whose routine is on screen ('' = nobody yet)
+    let plan = [];                 // that member's 7 days exactly as the server has them
     let selectedDay = 'Monday';
     let dirty = false;             // true when the day on screen has changes that are not saved yet
 
@@ -52,7 +67,7 @@
             button.type = 'button';
             button.dataset.day = d.day;
             button.textContent = SHORT[d.day] + ' · ' + d.title;
-            button.className = 'day-button' + (d.day === selectedDay ? ' is-selected' : '');
+            button.className = 'day-button' + (d.day === selectedDay ? ' active' : '');
             dayList.append(button);
         }
     }
@@ -108,7 +123,9 @@
 
     // ---------- 4. Show the selected day ----------
     function updateExerciseVisibility() {
-        exerciseSection.hidden = typeSelect.value === 'Rest';   // rest days have no exercises
+        const isRest = typeSelect.value === 'Rest';
+        exerciseSection.hidden = isRest;                        // rest days have no exercises
+        if (restNotice) restNotice.hidden = !isRest;
     }
 
     function renderDay() {
@@ -164,14 +181,17 @@
         const title = typeSelect.value;
         const exercises = title === 'Rest' ? [] : collectExercises();
 
+        const memberId = selectedMemberId;          // remember who this save is for
         saveBtn.disabled = true;                    // stops a double click from sending two requests
         showMessage('Saving...', '');
 
         try {
-            const data = await api('/api/admin/routines/' + selectedDay, {
+            const data = await api('/api/admin/members/' + memberId + '/routines/' + selectedDay, {
                 method: 'PUT',
                 body: { title, exercises }
             });
+
+            if (memberId !== selectedMemberId) return;   // the admin switched member while saving: leave the new screen alone
 
             const index = plan.findIndex((d) => d.day === selectedDay);
             plan[index] = data.routine;             // keep our copy in step with the server
@@ -184,16 +204,86 @@
         }
     });
 
-    // ---------- 6. Start ----------
-    async function loadPlan() {
+    // ---------- 6. Choosing the member ----------
+    // The dropdown shows every member that matches the search box. The member being edited is always kept in
+    // the list, so typing in the search box can never make the screen and the dropdown disagree.
+    function renderMemberOptions() {
+        const q = memberSearch.value.trim().toLowerCase();
+
+        memberSelect.replaceChildren(new Option('Choose a member...', ''));
+        for (const m of allMembers) {
+            const matches = !q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q);
+            if (!matches && m.id !== selectedMemberId) continue;
+
+            let label = m.name + ' · ' + m.email;
+            if (m.status !== 'active') label += ' (' + m.status + ')';
+            memberSelect.append(new Option(label, m.id));      // Option text is plain text, never HTML
+        }
+        memberSelect.value = selectedMemberId;
+    }
+
+    async function chooseMember(id) {
+        selectedMemberId = id;
+        plan = [];
+        selectedDay = 'Monday';
+        dirty = false;
+        showMessage('', '');
+        routinePanel.hidden = true;
+        memberPrompt.hidden = false;
+
+        if (!id) {
+            memberPrompt.textContent = PROMPT_TEXT;
+            return;
+        }
+
+        memberPrompt.textContent = 'Loading...';
         try {
-            const data = await api('/api/admin/routines');
+            const data = await api('/api/admin/members/' + id + '/routines');
+            if (id !== selectedMemberId) return;     // the admin picked someone else while this was loading
+
             plan = data.days;
+            memberPrompt.hidden = true;
+            routinePanel.hidden = false;
             renderDay();
         } catch (error) {
-            showMessage(error.message, 'error');
+            if (id !== selectedMemberId) return;
+            memberPrompt.textContent = error.message;
         }
     }
 
-    loadPlan();
+    memberSearch.addEventListener('input', renderMemberOptions);
+
+    memberSelect.addEventListener('change', () => {
+        if (dirty && !confirm('Discard the unsaved changes to ' + selectedDay + '?')) {
+            memberSelect.value = selectedMemberId;   // cancelled: put the dropdown back
+            return;
+        }
+        chooseMember(memberSelect.value);
+    });
+
+    // ---------- 7. Start ----------
+    async function start() {
+        try {
+            const data = await api('/api/admin/members');
+            allMembers = data.members;
+
+            if (allMembers.length === 0) {
+                memberPrompt.textContent = 'There are no members yet. Add one on the Members page first.';
+                return;
+            }
+            renderMemberOptions();
+
+            // admin_routine.html?member=<id> opens that member directly (the Members page can link here later).
+            const wanted = new URLSearchParams(window.location.search).get('member');
+            if (wanted && allMembers.some((m) => m.id === wanted)) {
+                selectedMemberId = wanted;
+                renderMemberOptions();
+                chooseMember(wanted);
+            }
+        } catch (error) {
+            memberPrompt.textContent = error.message;
+        }
+    }
+
+    start();
 })();

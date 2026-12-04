@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -82,62 +83,67 @@
             <h1>Settings</h1>
         </header>
 
-        
         <section class="settings-panel">
-              <!-- Gym name PANEL -->
+            <!-- Gym name -->
             <div class="settings-gym">
                 <h2>Gym</h2>
                 <div class="gym-names">
                     <label for="gym-name">Gym name</label>
-                    <input type="text" id="gym-name" name="gym-name">
+                    <input type="text" id="gym-name" name="gym-name" maxlength="60" autocomplete="off">
                 </div>
                 <button type="button" class="save-button" id="save-gym-name">Save</button>
+                <p class="settings-message" id="msg-gym" role="status"></p>
             </div>
 
-            <!--Opening hours panel-->
+            <!-- Opening hours -->
             <div class="settings-panel">
                 <h2>Opening hours</h2>
-                    <div class="open-close-time">
-                        <label for="opening-time">Opens</label>
-                        <input type="time" id="open-time" name="open-time">
-                    </div>
-                    <div class="form-group">
-                        <label for="closing-time">Closes</label>
-                        <input type="time" id="close-time" name="close-time">
-                    </div>
+                <div class="open-close-time">
+                    <label for="open-time">Opens</label>
+                    <input type="time" id="open-time" name="open-time">
+                </div>
+                <div class="form-group">
+                    <label for="close-time">Closes</label>
+                    <input type="time" id="close-time" name="close-time">
+                </div>
                 <p class="settings-note">Open visits are closed automatically at closing time.</p>
                 <button type="button" class="save-button" id="save-time">Save</button>
-           </div>
+                <p class="settings-message" id="msg-time" role="status"></p>
+            </div>
 
-            <!-- Member ship panel -->
+            <!-- Membership -->
             <div class="settings-panel">
                 <h2>Membership</h2>
                 <div class="member-name">
                     <label for="grace-days">Grace days after expiry</label>
-                    <input type="number" id="grace-days" name="grace-days-period">
+                    <input type="number" id="grace-days" name="grace-days-period" min="0" max="30" step="1" inputmode="numeric">
                 </div>
-                <p class="settings-note">Members can still renew during these days.</p>
+                <p class="settings-note">Members can still renew and scan during these days.</p>
                 <button type="button" class="save-button" id="save-membership">Save</button>
+                <p class="settings-message" id="msg-membership" role="status"></p>
             </div>
 
-            <!-- My account Panel-->
+            <!-- My account -->
             <div class="settings-panel">
                 <h2>My account</h2>
                 <div class="account-password">
                     <label for="current-password">Current password</label>
-                    <input type="password" id="current-password" name="current-password">
+                    <input type="password" id="current-password" name="current-password" autocomplete="current-password">
                 </div>
                 <div class="changuing-password">
                     <label for="new-password">New password</label>
-                    <input type="password" id="new-password" name="new-password-member">
+                    <input type="password" id="new-password" name="new-password-member" autocomplete="new-password">
                 </div>
+                <p class="settings-note">The new password must be 8 to 72 characters.</p>
                 <button type="button" class="save-button" id="change-password">Change password</button>
+                <p class="settings-message" id="msg-password" role="status"></p>
             </div>
-
         </section>
     </main>
 
-
+    <!-- Order matters: script.js (sidebar), auth.js (api, requireRole), then this page's script -->
     <script src="script.js" defer></script>
-    
+    <script src="auth.js" defer></script>
+    <script src="admin-settings.js" defer></script>
 </body>
+</html>

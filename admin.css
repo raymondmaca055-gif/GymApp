@@ -1,4 +1,3 @@
-
 /* ---------- ADMIN ---------- */
 :root {
   /* fonts */
@@ -1454,3 +1453,86 @@ body.user-dashboard  { --role-accent: #4ade80; }
 .settings-content h2,
 .settings-content label,
 .settings-content .settings-note { text-align: left; }
+
+
+/* ---------- ROUTINE PLAN: form controls ---------- */
+.routine-panel .routine-type-label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 0.8rem;
+  color: var(--muted-light);
+}
+.routine-panel select,
+.table-routine input {
+  padding: 8px 10px;
+  border: 1px solid #b9aaaa;
+  border-radius: 8px;
+  background: #2f2727;
+  color: var(--pink);
+  font-family: var(--font);
+  font-size: 0.9rem;
+}
+.routine-panel select:focus,
+.table-routine input:focus { outline: none; box-shadow: 0 0 0 2px var(--yellow); }
+.table-routine input.ex-name { width: 92%; }
+.table-routine input.ex-sets,
+.table-routine input.ex-reps { width: 70px; }
+
+.routine-btn {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: #000;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.routine-btn:disabled { opacity: 0.5; cursor: wait; }
+.routine-btn-light {
+  margin-top: 14px;
+  background: #4a4a4a;
+  color: var(--pink);
+}
+.routine-btn-light:hover { background: var(--yellow); color: #000; }
+
+.routine-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+}
+.routine-actions .form-message { margin: 0; font-size: 0.85rem; }
+.routine-actions .form-message:empty { display: none; }
+.routine-actions .form-message.ok { color: #7fdc8c; }
+.routine-actions .form-message.error { color: #ff7b7b; }
+#exercise-section[hidden] { display: none; }
+
+/* ---------- ROUTINE PLAN: member picker ---------- */
+.member-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 16px;
+  color: var(--pink);
+  font-family: var(--font);
+}
+.member-picker label { font-size: 0.9rem; color: var(--muted-light); }
+.member-picker input,
+.member-picker select {
+  padding: 9px 12px;
+  border: 1px solid #b9aaaa;
+  border-radius: 8px;
+  background: #2f2727;
+  color: var(--pink);
+  font-family: var(--font);
+  font-size: 0.9rem;
+}
+.member-picker input { width: 240px; }
+.member-picker select { min-width: 260px; max-width: 100%; }
+.member-picker input:focus,
+.member-picker select:focus { outline: none; box-shadow: 0 0 0 2px var(--yellow); }
+.member-prompt { margin: 0; color: var(--muted-light); font-size: 0.9rem; }
+.member-prompt[hidden],
+.routine-panel[hidden] { display: none; }

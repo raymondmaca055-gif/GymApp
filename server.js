@@ -230,7 +230,19 @@ function adminOnly(req, res, next) {
 // MEMBER MANAGEMENT
 // =====================================================================
 
-const GRACE_DAYS = 3;   // days after expiry when a member can still renew (later: from the Settings page)
+// Gym-wide settings (name, opening and closing time, grace days) live in the "gyms" collection (one document).
+// A copy is kept in memory because membershipStatus() is a plain function called for every member in a list,
+// and it must not ask the database each time. The copy is refreshed at start-up and after every save on the
+// Settings page. If nothing was ever saved, these defaults apply.
+const DEFAULT_SETTINGS = { name: 'Gym Wrath', openTime: '06:00', closeTime: '21:00', graceDays: 3 };
+let gymSettings = { ...DEFAULT_SETTINGS };
+
+async function loadSettings() {
+    const gym = await Gym.findOne();
+    gymSettings = gym
+        ? { name: gym.name, openTime: gym.openTime, closeTime: gym.closeTime, graceDays: gym.graceDays }
+        : { ...DEFAULT_SETTINGS };
+}
 
 // Membership status is CALCULATED every time, never stored.
 function membershipStatus(member) {
@@ -243,8 +255,8 @@ function membershipStatus(member) {
     if (today <= expiry) return { status: 'active', graceDaysLeft: null };   // "YYYY-MM-DD" text compares correctly
 
     const daysSinceExpiry = daysBetween(expiry, today);
-    if (daysSinceExpiry <= GRACE_DAYS) {
-        return { status: 'grace', graceDaysLeft: GRACE_DAYS - daysSinceExpiry };
+    if (daysSinceExpiry <= gymSettings.graceDays) {
+        return { status: 'grace', graceDaysLeft: gymSettings.graceDays - daysSinceExpiry };
     }
     return { status: 'expired', graceDaysLeft: null };
 }
@@ -458,7 +470,7 @@ app.put('/api/admin/members/:id/active', authRequired, adminOnly, async (req, re
 // Later, for separate weekday / weekend hours from Settings, only this function changes
 // (it already receives the date, so it can check whether that date is a weekend).
 function closeTimeFor(dateStr, gym) {
-    return (gym && gym.closeTime) || '21:00';
+    return (gym && gym.closeTime) || gymSettings.closeTime;
 }
 
 // Closes visits that were left open: timeOut = closing time, autoClosed = true.
@@ -619,7 +631,7 @@ async function recordAttendance(member) {
 
     if (membership.status === 'grace') {
         const expiryText = dateText(member.membershipExpiry);
-        body.warning = `Membership expired on ${expiryText}. Must renew by ${addDays(expiryText, GRACE_DAYS)}.`;
+        body.warning = `Membership expired on ${expiryText}. Must renew by ${addDays(expiryText, gymSettings.graceDays)}.`;
     }
 
     return { status: 201, body };
@@ -787,38 +799,71 @@ app.put('/api/admin/attendance/:id', authRequired, adminOnly, async (req, res) =
 });
 
 // =====================================================================
-// ROUTINE PLAN: one document per weekday, one plan for the whole gym
+// ROUTINE PLAN: one document per MEMBER per weekday (the admin builds each member's own plan)
 // =====================================================================
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const ROUTINE_TYPES = ['Push', 'Pull', 'Legs', 'Whole body', 'Rest'];
 
-// GET /api/admin/routines
-// Always returns ALL seven days, in order. A day nobody has saved yet comes back as "Rest" with no
-// exercises, so the page never has to deal with a missing day.
-app.get('/api/admin/routines', authRequired, adminOnly, async (req, res) => {
+// Reads ONE member's plan and always returns ALL seven days, in order.
+// A day nobody has saved for that member comes back as "Rest" with no exercises, so no caller has to handle a missing day.
+async function loadWeekPlan(memberId) {
+    const saved = await Routine.find({ memberId });
+    const byDay = Object.fromEntries(saved.map(r => [r.dayOfWeek, r]));
+
+    return DAYS.map(day => {
+        const r = byDay[day];
+        return {
+            day,
+            title: r ? r.title : 'Rest',
+            exercises: r ? r.exercises.map(e => ({ name: e.name, sets: e.sets, reps: e.reps })) : []
+        };
+    });
+}
+
+// Today's weekday name in Philippine time ("Monday", "Tuesday", ...). Never the server's own clock/timezone.
+function weekdayManila() {
+    return new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Manila' });
+}
+
+// Finds the member named in the URL (:id). If the id is bad or the member does not exist, this answers the
+// request with the error itself and returns null, so the route only has to write: if (!member) return;
+// Admin accounts have no routines, the same way the members page leaves them out.
+async function findMemberOrReply(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        res.status(400).json({ message: 'Invalid member id.' });
+        return null;
+    }
+    const member = await Member.findOne({ _id: req.params.id, role: 'member' }).select('name');
+    if (!member) {
+        res.status(404).json({ message: 'Member not found.' });
+        return null;
+    }
+    return member;
+}
+
+// GET /api/admin/members/:id/routines
+// One member's whole week: always seven days, in order.
+app.get('/api/admin/members/:id/routines', authRequired, adminOnly, async (req, res) => {
     try {
-        const saved = await Routine.find();
-        const byDay = Object.fromEntries(saved.map(r => [r.dayOfWeek, r]));
+        const member = await findMemberOrReply(req, res);
+        if (!member) return;
 
-        const days = DAYS.map(day => {
-            const r = byDay[day];
-            return {
-                day,
-                title: r ? r.title : 'Rest',
-                exercises: r ? r.exercises.map(e => ({ name: e.name, sets: e.sets, reps: e.reps })) : []
-            };
-        });
-
-        res.json({ days });
+        const days = await loadWeekPlan(member._id);
+        res.json({ member: { id: member._id, name: member.name }, days });
     } catch (error) {
         console.error('Routines list error:', error);
         res.status(500).json({ message: 'Server error loading the routine plan.' });
     }
 });
 
-
-app.put('/api/admin/routines/:day', authRequired, adminOnly, async (req, res) => {
+// PUT /api/admin/members/:id/routines/:day
+// Replaces ONE day of ONE member's plan. The page sends the whole day (type + every exercise),
+// so adding, editing and removing exercises are all the same request.
+app.put('/api/admin/members/:id/routines/:day', authRequired, adminOnly, async (req, res) => {
     try {
+        const member = await findMemberOrReply(req, res);
+        if (!member) return;
+
         const day = req.params.day;
         if (!DAYS.includes(day)) return res.status(400).json({ message: 'Unknown day.' });
 
@@ -849,9 +894,9 @@ app.put('/api/admin/routines/:day', authRequired, adminOnly, async (req, res) =>
             }
         }
 
-        
+        // upsert = update this member's document for that weekday, or create it the first time
         await Routine.updateOne(
-            { dayOfWeek: day },
+            { memberId: member._id, dayOfWeek: day },
             { $set: { title, exercises: clean } },
             { upsert: true, runValidators: true }
         );
@@ -864,14 +909,154 @@ app.put('/api/admin/routines/:day', authRequired, adminOnly, async (req, res) =>
 });
 
 // =====================================================================
+// SETTINGS (admin): gym name, opening hours, grace days, my password
+// =====================================================================
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;     // "HH:mm", 24-hour
+
+// GET /api/admin/settings
+app.get('/api/admin/settings', authRequired, adminOnly, async (req, res) => {
+    try {
+        await loadSettings();
+        res.json({ settings: gymSettings });
+    } catch (error) {
+        console.error('Settings load error:', error);
+        res.status(500).json({ message: 'Server error loading the settings.' });
+    }
+});
+
+// PUT /api/admin/settings
+// The body may hold any of: name, openTime, closeTime, graceDays. Only the fields that are sent are changed,
+// so each card on the Settings page can save on its own.
+app.put('/api/admin/settings', authRequired, adminOnly, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const changes = {};
+
+        if ('name' in body) {
+            const name = typeof body.name === 'string' ? body.name.trim() : '';
+            if (!name) return res.status(400).json({ message: 'Enter the gym name.' });
+            if (name.length > 60) return res.status(400).json({ message: 'Gym name is too long (60 characters max).' });
+            changes.name = name;
+        }
+        if ('openTime' in body) {
+            if (typeof body.openTime !== 'string' || !TIME_PATTERN.test(body.openTime)) {
+                return res.status(400).json({ message: 'Enter a valid opening time.' });
+            }
+            changes.openTime = body.openTime;
+        }
+        if ('closeTime' in body) {
+            if (typeof body.closeTime !== 'string' || !TIME_PATTERN.test(body.closeTime)) {
+                return res.status(400).json({ message: 'Enter a valid closing time.' });
+            }
+            changes.closeTime = body.closeTime;
+        }
+        if ('graceDays' in body) {
+            const raw = String(body.graceDays ?? '').trim();     // '' must NOT become 0
+            const days = Number(raw);
+            if (raw === '' || !Number.isInteger(days) || days < 0 || days > 30) {
+                return res.status(400).json({ message: 'Grace days must be a whole number from 0 to 30.' });
+            }
+            changes.graceDays = days;
+        }
+        if (Object.keys(changes).length === 0) {
+            return res.status(400).json({ message: 'Nothing to save.' });
+        }
+
+        // Opening must come before closing, judged on the values that will be in effect AFTER this save.
+        // "HH:mm" text sorts correctly, so a plain comparison works.
+        await loadSettings();
+        const open = changes.openTime || gymSettings.openTime;
+        const close = changes.closeTime || gymSettings.closeTime;
+        if (open >= close) {
+            return res.status(400).json({ message: 'Opening time must be earlier than closing time.' });
+        }
+
+        // There is only one gym document: update it, or create it the first time.
+        await Gym.updateOne({}, { $set: changes }, { upsert: true, runValidators: true, setDefaultsOnInsert: true });
+        await loadSettings();
+
+        res.json({ message: 'Saved.', settings: gymSettings });
+    } catch (error) {
+        console.error('Settings save error:', error);
+        res.status(500).json({ message: 'Server error saving the settings.' });
+    }
+});
+
+// PUT /api/admin/password   body: { currentPassword, newPassword }
+// The admin changes their OWN password. A wrong current password answers 400, never 401: auth.js treats 401
+// as "your session ended" and would log the admin out for a simple typing mistake.
+app.put('/api/admin/password', authRequired, adminOnly, async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body || {};
+
+        if (typeof currentPassword !== 'string' || !currentPassword) {
+            return res.status(400).json({ message: 'Enter your current password.' });
+        }
+        if (!validPassword(newPassword)) {
+            return res.status(400).json({ message: 'The new password must be 8 to 72 characters.' });
+        }
+
+        const isMatch = await bcrypt.compare(currentPassword, req.user.passwordHash);
+        if (!isMatch) return res.status(400).json({ message: 'Your current password is not correct.' });
+
+        if (newPassword === currentPassword) {
+            return res.status(400).json({ message: 'The new password must be different from the current one.' });
+        }
+
+        req.user.passwordHash = await bcrypt.hash(newPassword, 10);
+        req.user.mustChangePassword = false;
+        await req.user.save();
+
+        res.json({ message: 'Password changed.' });
+    } catch (error) {
+        console.error('Admin password error:', error);
+        res.status(500).json({ message: 'Server error changing the password.' });
+    }
+});
+
+// =====================================================================
+// MEMBER SIDE: the routine a member follows today
+// =====================================================================
+// GET /api/member/routine/today
+// Read-only. Returns the logged-in person's OWN routine for today (the one the admin built for them).
+app.get('/api/member/routine/today', authRequired, async (req, res) => {
+    try {
+        const day = weekdayManila();
+        const plan = await loadWeekPlan(req.user._id);
+        const today = plan.find(d => d.day === day);
+        res.json({ day, title: today.title, exercises: today.exercises });
+    } catch (error) {
+        console.error('Today routine error:', error);
+        res.status(500).json({ message: 'Server error loading today\'s routine.' });
+    }
+});
+
+// =====================================================================
 // START: connect to the database first, and only then start listening.
 // This stays at the very END, so every route above is registered first.
 // =====================================================================
 const PORT = process.env.PORT || 3000;
 
 mongoose.connect(process.env.MONGO_URI)
-    .then(() => {
+    .then(async () => {
         console.log('✅ Connected to MongoDB Atlas!');
+
+        // Routines used to be one per weekday for the whole gym (unique index on dayOfWeek). Now they are one per
+        // member per weekday, so that old index has to go. syncIndexes() makes the index list in MongoDB match
+        // models.js: it drops the old one and builds the new one. Safe to run on every start.
+        try {
+            await Routine.syncIndexes();
+        } catch (error) {
+            console.warn('Could not sync the routines indexes:', error.message);
+        }
+
+        // Load the saved gym settings (grace days, closing time...) before the first request arrives.
+        try {
+            await loadSettings();
+        } catch (error) {
+            console.warn('Could not load the settings, using the defaults:', error.message);
+        }
+
         app.listen(PORT, () => {
             console.log(`🚀 Server is running on http://localhost:${PORT}`);
         });
