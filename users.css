@@ -11,3 +11,8 @@
     height: auto;
     display: block;
 }
+
+.status-grace { color: #b45309; }
+.status-deactivated { color: #b91c1c; }
+.status-notice { margin-top: 8px; font-size: 0.9rem; }
+.bottom-nav .nav-link.disabled { opacity: 0.35; pointer-events: none; }
