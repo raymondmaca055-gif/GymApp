@@ -164,8 +164,8 @@ app.post('/api/login', async (req, res) => {
 
         // Deactivated accounts cannot log in for now.
         // (=== false, so old documents without the isActive field still work)
-        if (!user || user.isActive === false) {
-            return fail();
+        if (!user) {
+          return fail();
         }
 
         const isMatch = await bcrypt.compare(password, user.passwordHash);
@@ -185,7 +185,8 @@ app.post('/api/login', async (req, res) => {
             token,
             role: user.role,
             name: user.name,
-            mustChangePassword: user.mustChangePassword === true
+            mustChangePassword: user.mustChangePassword === true,
+            status: user.role === 'member' ? membershipStatus(user).status : null
         });
     } catch (error) {
         console.error('Login error:', error);
@@ -210,7 +211,7 @@ async function authRequired(req, res, next) {
         }
 
         const user = await Member.findById(payload.id);   // role is read fresh from the database
-        if (!user || user.isActive === false) {
+        if (!user) {
             return res.status(401).json({ message: 'Account not available.' });
         }
         req.user = user;
@@ -226,14 +227,20 @@ function adminOnly(req, res, next) {
     next();
 }
 
+function activeMemberOnly(req, res, next) {
+    if (req.user.role === 'member' && membershipStatus(req.user).status === 'deactivated') {
+        return res.status(403).json({
+            message: 'Your membership is deactivated. Please renew at the front desk.',
+            status: 'deactivated'
+        });
+    }
+    next();
+}
 // =====================================================================
 // MEMBER MANAGEMENT
 // =====================================================================
 
-// Gym-wide settings (name, opening and closing time, grace days) live in the "gyms" collection (one document).
-// A copy is kept in memory because membershipStatus() is a plain function called for every member in a list,
-// and it must not ask the database each time. The copy is refreshed at start-up and after every save on the
-// Settings page. If nothing was ever saved, these defaults apply.
+
 const DEFAULT_SETTINGS = { name: 'Gym Wrath', openTime: '06:00', closeTime: '21:00', graceDays: 3 };
 let gymSettings = { ...DEFAULT_SETTINGS };
 
@@ -249,7 +256,7 @@ function membershipStatus(member) {
     if (member.isActive === false) return { status: 'deactivated', graceDaysLeft: null };
 
     const expiry = dateText(member.membershipExpiry);
-    if (!expiry) return { status: 'expired', graceDaysLeft: null };
+    if (!expiry) return { status: 'deactivated', graceDaysLeft: null };
 
     const today = todayManila();
     if (today <= expiry) return { status: 'active', graceDaysLeft: null };   // "YYYY-MM-DD" text compares correctly
@@ -258,7 +265,7 @@ function membershipStatus(member) {
     if (daysSinceExpiry <= gymSettings.graceDays) {
         return { status: 'grace', graceDaysLeft: gymSettings.graceDays - daysSinceExpiry };
     }
-    return { status: 'expired', graceDaysLeft: null };
+        return { status: 'deactivated', graceDaysLeft: null };
 }
 
 // What the browser is allowed to see about a member (never passwordHash).
@@ -329,7 +336,7 @@ app.get('/api/admin/members', authRequired, adminOnly, async (req, res) => {
 
         // Status is calculated, not stored, so the database cannot filter by it: we filter here.
         const wanted = req.query.status;
-        if (['active', 'grace', 'expired', 'deactivated'].includes(wanted)) {
+        if (['active', 'grace', 'deactivated'].includes(wanted)) {
             list = list.filter(m => m.status === wanted);
         }
 
@@ -460,6 +467,25 @@ app.put('/api/admin/members/:id/active', authRequired, adminOnly, async (req, re
         console.error('Toggle active error:', error);
         res.status(500).json({ message: 'Server error.' });
     }
+});
+
+app.get('/api/me', authRequired, async (req, res) => {
+    try {
+        const me = memberToJson(req.user);
+        me.role = req.user.role;
+        me.photoUrl = req.user.photoUrl || null;
+        me.mustChangePassword = req.user.mustChangePassword === true;
+
+        if (req.user.role === 'member') {
+            me.status = null;
+            me.graceDaysLeft = null;
+        }
+        res.json(me);
+    } catch (error) {
+        console.error('Profile error:', error);
+        res.status(500).json({ message: 'Server error loading your profile.' });        
+    }
+
 });
 
 // =====================================================================
@@ -610,8 +636,8 @@ async function recordAttendance(member) {
     }
 
     const membership = membershipStatus(member);
-    if (membership.status === 'expired') {
-        return { status: 403, body: { message: `${member.name}'s membership has expired. Please renew at the front desk.` } };
+        if (membership.status === 'deactivated') {
+        return { status: 403, body: { message: `${member.name}'s membership is deactivated. Please renew at the front desk.` } };
     }
 
     const newVisit = await Attendance.create({
@@ -641,7 +667,7 @@ async function recordAttendance(member) {
 // FIXED: the path is /api/member/qr again and adminOnly is removed.
 // (With adminOnly + the member check, nobody could ever get a QR.)
 // The member app calls this every minute, so the QR on screen is always fresh.
-app.get('/api/member/qr', authRequired, async (req, res) => {
+app.get('/api/member/qr', authRequired, activeMemberOnly, async (req, res) => {
     try {
         if (req.user.role !== 'member') {
             return res.status(403).json({ message: 'Only members have a gym QR.' });
@@ -1019,7 +1045,7 @@ app.put('/api/admin/password', authRequired, adminOnly, async (req, res) => {
 // =====================================================================
 // GET /api/member/routine/today
 // Read-only. Returns the logged-in person's OWN routine for today (the one the admin built for them).
-app.get('/api/member/routine/today', authRequired, async (req, res) => {
+app.get('/api/member/routine/today', authRequired, activeMemberOnly, async (req, res) => {
     try {
         const day = weekdayManila();
         const plan = await loadWeekPlan(req.user._id);
