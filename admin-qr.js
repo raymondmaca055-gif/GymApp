@@ -1,5 +1,5 @@
 (function () {
-    if (!requireRole('admin')) return;   // not an admin: requireRole already sent them to the login page
+    if (!requireRole('admin')) return;   // PAG DI ADMIN SIBAK KANA YA
 
     const cameraSelect = document.getElementById('camera-select');
     const resultEl = document.getElementById('scan-result');
