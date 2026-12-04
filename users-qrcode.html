@@ -16,14 +16,44 @@
 <body class="dashboard user-qrcode">
     <div class="phone-frame">
 
-        <header class="app-logo">
-            <a href="users-qrcode.html" class="logo">
-                <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
-            </a>
-            <button type="button" class="toggler menu-toggler" id="menu-btn" aria-label="Toggle menu">
-                <span class="material-symbols-rounded">menu</span>
-            </button>
+        <header class="app-gym">
+            <h1>Gym Wrath</h1>
         </header>
+        <main class="qr-board">
+            <div class="qr-nav">
+                <h1>My QR</h1>
+            </div>
+
+            <!----JS ifefetch na dito yung membership status at expiry date ng member-->
+            <section class="qr-membership-banner" id="qr-membership-banner">
+                <span class="qr-membership-status" id="qr-membership-status">Membership active</span>
+                <span class="qr-membership-expiry" id="qr-membership-expiry">Expires Dec 1</span>
+            </section>
+
+            <!----JS Member QR card na to. dito ilalagay ung pangalan, ire-render ang QR code, and irerefresh bago mag expire-->
+            <section class="qr-card">
+                <!----JS ifefetch na dito yung pangalan ng naka-login na member-->
+                <h2 class="qr-member-name" id="qr-member-name">Juan Dela Cruz</h2>
+
+                <!----JS dito igegenerate yung personal QR code image galing sa server-->
+                <div class="qr-code-box" id="qr-code-box">
+                    <div id="qr-code-container"></div>
+                    <img src="" alt="Member QR code" class="qr-code-img" id="qr-code-img" hidden>
+                </div>
+
+                <p class="qr-warning">Your personal code. Do not share it.</p>
+            </section>
+
+            <p class="qr-instruction">Show this code at the front desk to time in and out.</p>
+
+            <!----JS ifefetch naman dito yung attendance status ngayong araw-->
+            <section class="qr-today-status">
+                <p class="qr-today-label">Today</p>
+                <h3 class="qr-today-value" id="qr-today-status">Timed in 6:02 PM</h3>
+            </section>
+
+            <p class="qr-tip">Tip: raise your screen brightness before scanning</p>
+        </main>
 
               
         <footer class="bottom-button">

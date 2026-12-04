@@ -16,18 +16,71 @@
 <body class="dashboard user-planning">
     <div class="phone-frame">
 
-        <header class="app-logo">
-            <a href="users-planning.html" class="logo">
-                <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
-            </a>
-            <button type="button" class="toggler menu-toggler" id="menu-btn" aria-label="Toggle menu">
-                <span class="material-symbols-rounded">menu</span>
-            </button>
+        <header class="app-gym">
+            <h1>Gym Wrath</h1>
         </header>
-
-        <main class="planning-board">
+        
+        <main class="bmi-board">
             <div class="planning-nav">
                 <a href="users-planning.html" class="tab-button" id="calendar-button active">Calendar</a>
                 <a href="users-calories.html" class="tab-button" id="calendar-button">Calories</a>
                 <a href="users-bmi.html" class="tab-button" id="calendar-button">BMI</a>
             </div>
+
+        <!-----JS where the BMI will be compute-->
+        <section class="bmi-calc-panel">
+            <form class="bmi-calc" id="bmi-total">
+                <div class="bmi-form">
+                    <div class="bmi-height">
+                        <label for="height-input">Height (cm)</label>
+                        <input type="num" id="height-input" name="height" required>
+                    </div>
+
+                     <div class="bmi-weight">
+                        <label for="weight-input">Weight (kg)</label>
+                        <input type="num" id="weight-input" name="weight" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="calculate-bmi-button" id="bmi-button">Calculate and save</button>
+            </form>
+        </section>
+
+        <!-----JS mag sshow na yung BMI result -->
+        <section class="bmi-result-panel">
+            <p>Your BMI</p>
+
+            <!----JS BMI total value yung magdidisplay-->
+            <h2 class="bmi-display" id="bmi-total-display">
+                <span id="bmi-value"> 22.4</span>
+                <span id="bmi-type"> Normal</span>
+            </h2>
+
+            <!---dito i hihighlight yung category na napili-->
+            <div class="bmi-categ" id="bmi-categories">
+                <span class="category">Under</span>
+                <span class="category">Normal</span>
+                <span class="category">Over</span>
+                <span class="category">Obese</span>
+            </div>
+        </section>
+
+        <!----JS. dito naman is mag shshowup na yung history panel ng BMI-->
+        <section class="bmi-history-panel">
+            <p>History</p>
+
+            <!----mag rerender-->
+            <ul class="bmi-history" id="bmi-history-total">
+                <li class="bmi-history-list">
+                    <span class="history-date">Nov 28</span>
+                    <span class="history-date">70 kg</span>
+                    <span class="history-date">BMI 22.4</span>
+                </li>
+            </ul>
+
+            <p>BMI is a screening estimate, not medical advice</p>
+        </section>
+
+        </main>
+</body>
+</html>

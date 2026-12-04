@@ -16,18 +16,89 @@
 <body class="dashboard user-planning">
     <div class="phone-frame">
 
-        <header class="app-logo">
-            <a href="users-planning.html" class="logo">
-                <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
-            </a>
-            <button type="button" class="toggler menu-toggler" id="menu-btn" aria-label="Toggle menu">
-                <span class="material-symbols-rounded">menu</span>
-            </button>
+        <header class="app-gym">
+            <h1>Gym Wrath</h1>
         </header>
 
-        <main class="planning-board">
+        <main class="calories-board">
             <div class="planning-nav">
                 <a href="users-planning.html" class="tab-button" id="calendar-button ">Calendar</a>
                 <a href="users-calories.html" class="tab-button" id="calendar-button active">Calories</a>
                 <a href="users-bmi.html" class="tab-button" id="calendar-button">BMI</a>
             </div>
+
+            <!----yung JS here is nakabase sya sa table sa baba neto, which means kapag nag add ng food and nagfill up yun sa table the yung mga kcal na nadon is magaadd and mapupunta sya dito sa 'Today Kcal'-->
+            <div class="planning-cal-today">
+                <p class="current-cal">Today</p>
+                <h2 class="cal-value" id="today-calories">1,250</h2>
+            </div>
+
+
+            <!---eto na yung JS na mga food na na ilog ng users-->
+            <section class="food-logged-today">
+                <p>Logged Today</p>
+
+
+                <!----JS and database ule dito naman yung mga food na sinelect mo yung sinuggest that came from admin bali example lang ule yung food name and 1 serving na nakaindicate-->
+                <ul class="food-list-logged">
+                    <li class="logged-food">
+                        <span class="logged-food-info">Food Name</span>
+                        <span class="logged-food-info">1 serving</span>
+                        
+                        <span class="logged-food-right">
+                            <span class="logged-food-kcal">250 kcal</span>
+                            <button class="material-symbols-rounded " type="button" class="removee-button" id="remove-kcal-button">remove</button>
+                        </span>
+                    </li>
+                </ul>
+            </section>
+
+
+
+            <!---manually input ng user kung ano yung food na kinain nya ilang serve and how many cal -->
+           <section class="add-food-panel">
+                <h2>Add food</h2>
+
+                <form id="add-food-form" class="add-food-form" autocomplete="off">
+                    <div class="food-input-group">
+                        <label for="food-name">Food</label>
+                        <input
+                            type="text"
+                            id="food-name"
+                            name="foodName"
+                            placeholder="Ex. Fried chicken"
+                            required>
+                    </div>
+
+                    <div class="food-input-row">
+                        <div class="food-input-group">
+                            <label for="food-servings">Servings</label>
+                            <input
+                                type="text"
+                                id="food-servings"
+                                name="servings"
+                                placeholder="1 serving"
+                                maxlength="30"
+                                required>
+                        </div>
+
+                        <div class="food-input-group">
+                            <label for="food-kcal">Calories (kcal)</label>
+                            <input
+                                type="number"
+                                id="food-kcal"
+                                name="kcal"
+                                placeholder="250"
+                                min="1"
+                                max="10000"
+                                inputmode="numeric"
+                                required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-add-food" id="add-food-btn">Add</button>
+                    <p id="food-message" class="food-message" role="status"></p>
+                </form>
+            </section>
+
+            </section>
