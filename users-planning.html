@@ -25,6 +25,75 @@
             </button>
         </header>
 
+        <main class="planning-board">
+            <div class="planning-nav">
+                <a href="users-planning.html" class="tab-button" id="calendar-button active">Calendar</a>
+                <a href="users-calories.html" class="tab-button" id="calendar-button">Calories</a>
+                <a href="users-bmi.html" class="tab-button" id="calendar-button">BMI</a>
+            </div>
+
+            <section class="calendar-contain">
+
+                <div class="calendar-view">
+                    <!----JS magdidisplay lang ung current month and day interactive sya pwede ma prev and next-->
+                    <h1 class="month-calendar" id="current-month">November 26</h1>
+                </div>
+                
+                <div class="calendar-nav">
+                    <button class="material-symbols-rounded " type="button" class="month-button" id="previous-button">keyboard_arrow_left</button>
+                    <button class="material-symbols-rounded " type="button" class="month-button" id="prev-button">keyboard_arrow_right</button>
+                </div>
+            </section>
+
+            <section class="calendar-panel">
+                <div class="days-name">
+                    <span>S</span>
+                    <span>M</span>
+                    <span>T</span>
+                    <span>W</span>
+                    <span>T</span>
+                    <span>F</span>
+                    <span>S</span>
+                </div>    
+                
+                <!----(JS) FEFETCH nito yung nasa routine plan na bibgay ng admin which is yung reps and sets-->
+                <!----EXAMPLE LANG ULE TONG NASA BABA-->
+                <div class="day-exercise">
+                    <button type="button" class="days" id="exercise">
+                        <span>1</span>
+                        <span>Rest</span>
+                    </button>
+                </div>
+            </section>
+
+
+            <section class="routine-selected">
+                <!----current date this day which is will be using js which is kukunin ule yung sa routine plan from admin -->
+                <p class="today-date" id="selected-date">Saturday, Nov 28</p>
+                <h2 class="exercise-today" id="selected-exercise">Push day</h2>
+
+                <!----(JS) exercise name and set and reps na manggagaling ule sa routine plan from admin-->
+                <ul class="exercise-list" id="selected-exercise-today">
+                    <li class="exercise-item-name">Exercise Name</li>
+                    <li class="exercise-item-sets">sets</li>
+                    <li class="exercise-item-reps">reps</li>
+                </ul>
+
+                <p>suggestion only. Ask a trainer if unsure. Rest day: no exercise</p>
+            </section>
+
+
+
+        </main>
+
+
+
+
+
+
+
+
+
               
         <footer class="bottom-button">
             <nav class="bottom-nav">

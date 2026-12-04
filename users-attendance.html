@@ -25,7 +25,47 @@
             </button>
         </header>
 
-              
+        <main class="user-attendance-board">
+            <h1>Attendance</h1>
+
+            <!-------js sya na mag pprev/and next selected na months na fefetch galing sa admin attendance-->
+            <div class="selected-month">
+                 <button class="material-symbols-rounded " type="button" class="month-button" id="prev-button">keyboard_arrow_left</button>
+                 
+                 <!----Js din sya like kapag nag next or previous is kung ano ung month ayun ung magssshow up sa table below-->
+                 <span class="this-month" id="current-month">November</span>
+                 <button class="material-symbols-rounded " type="button" class="month-button" id="prev-button">keyboard_arrow_right</button>
+            </div>
+
+            <section class="attendance-month">
+                <div class="visit-months">
+                    <p>This month</p>
+                    <!----Fefetch din nito ung attendance sa admin kung ilang beses sya sya pumunta ng gym or nag time in-->
+                    <!-----example text lang tong '12 visits' para lang may masundan-->
+                    <h2 class="visits-value" id="month-visits-value">12 visits</h2>
+                </div>
+                    
+                <div class="last-visits">
+                    <p>Last Visit</p>
+                    <!----Fefetch din nito ung attendance sa admin kung ilang beses sya sya pumunta ng gym or nag time in-->
+                    <!-----example text lang tong '12 visits' para lang may masundan-->
+                    <h2 class="last-value" id="last-visits-value">Today 6:02 PM</h2>
+                </div>
+            </section>
+
+            <section class="attendace-log-contain">
+                <!-----JS ule dito na magshshowup ung attendance ng members within this month or previous month-->
+                <!----Example lnag ule tong lalagay ko para lang may masuindan-->
+                <ul>
+                    <li class="member-attendance">
+                        <span class="attendance-date">Sat, Nov  28</span>
+                        <span class="attendance-time">6:02PM - 9:00Pm</span>
+                    </li>
+                </ul>
+
+            </section>
+        </main>
+          
         <footer class="bottom-button">
             <nav class="bottom-nav">
                 <ul class="footer-nav">
