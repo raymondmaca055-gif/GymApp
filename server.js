@@ -476,7 +476,7 @@ app.get('/api/me', authRequired, async (req, res) => {
         me.photoUrl = req.user.photoUrl || null;
         me.mustChangePassword = req.user.mustChangePassword === true;
 
-        if (req.user.role === 'member') {
+        if (req.user.role !== 'member') {
             me.status = null;
             me.graceDaysLeft = null;
         }
@@ -1054,6 +1054,60 @@ app.get('/api/member/routine/today', authRequired, activeMemberOnly, async (req,
     } catch (error) {
         console.error('Today routine error:', error);
         res.status(500).json({ message: 'Server error loading today\'s routine.' });
+    }
+});
+
+
+//SERVER: MEMBER ATTENDANCE ROUTE (History and yung HeatMap)
+app.get('/api/me/attendance', authRequired, activeMemberOnly, async (req, res) => {
+    try{
+        if (req.user.role !== 'member'){
+            return res.status(403).json({ message: 'Members Only'});
+        }
+        await closeStaleVisits({ includeToday: true, memberId: req.user._id });
+
+        const today = todayManila();
+
+        //ACCEPS ONLY YUNG MGA INPUT OF MONTH LIKE THIS "2026-11"
+        const asked = req.query.month;
+         const month = typeof asked === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked)
+            ? asked
+            : today.slice(0, 7);
+
+        const monthStart = month + '-01';
+        const nextMonthStart = addMonths(monthStart, 1);
+
+        const visits = await Attendance.find({
+            memberId: req.user._id,
+            date: {$gte: monthStart, $lt: nextMonthStart}
+        }).sort({date: -1, timeIn: -1});
+        // Visits per day for the last 90 days: this feeds the heat map.
+
+         const perDay = await Attendance.aggregate([
+            { $match: { memberId: req.user._id, date: { $gte: addDays(today, -89), $lte: today } } },
+            { $group: { _id: '$date', count: { $sum: 1 } } }
+        ]);
+
+        const todayVisit = await Attendance.findOne({ memberId: req.user._id, date: today}).sort({timeIn: -1});
+        const lastVisit = await  Attendance.findOne({memberId: req.user._id}).sort({timeIn: -1});
+
+        res.json({
+            today, 
+            month,
+            visits: visits.map(v => ({
+                id: v._id,
+                date: v.date,
+                timeIn: v.timeIn,
+                timeOut: v.timeOut || null,
+                autoClosed: v.autoClosed === true
+            })),
+             heatmap: Object.fromEntries(perDay.map(d => [d._id, d.count])),   // { "2026-11-28": 1, ... }
+            todayVisit: todayVisit ? { timeIn: todayVisit.timeIn, timeOut: todayVisit.timeOut || null } : null,
+            lastVisit: lastVisit ? { date: lastVisit.date, timeIn: lastVisit.timeIn } : null
+        });
+    } catch(error){
+        console.error('My Attendance Error:', error);
+        res.status(500).json({message: 'Server error loading your attendance.'});
     }
 });
 
