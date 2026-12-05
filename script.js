@@ -50,7 +50,7 @@ if (loginForm) {
                     window.location.href = "/admindashboard.html";
 
                 } else {
-                    window.location.href = "/memberdashboard.html";
+                    window.location.href = "/users-dashboard.html";
                 }
 
             } else {
