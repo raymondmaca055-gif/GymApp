@@ -87,7 +87,6 @@ img[src*="GymWrath"] {
 
 
 
-
 /* ---------- Main grid ---------- */
 .user-board {
     display: grid;
@@ -918,26 +917,23 @@ img[src*="GymWrath"] {
 }
 
 .exercise-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    column-gap: 4px;
     margin-top: 6px;
 }
 
 .exercise-list li {
-    display: flex;
-    align-items: baseline;
-    justify-content: flex-end;
-    gap: 6px;
     padding: 6px 0 3px;
     border-bottom: 1px solid var(--pink);
+    align-self: end;
 }
 
-.exercise-list li:last-child {
+.exercise-list li:nth-last-child(-n + 3) {
     border-bottom: none;
 }
 
 .exercise-item-name {
-    flex: 1;
     font-family: var(--font-title);
     font-size: 17px;
     color: var(--pink);
@@ -1376,8 +1372,6 @@ img[src*="GymWrath"] {
     border-radius: 50%;
     overflow: hidden;
     background: #d9d9d9;
-    cursor: pointer;
-    user-select: none;
 }
 
 .profile-photo-img {
@@ -1544,21 +1538,4 @@ img[src*="GymWrath"] {
 
 .profile-message:empty {
     display: none;
-}
-
-.day-exercise > button.active,
-.day-exercise > button.selected,
-.day-cell.selected,
-.day-cell.active,
-.day-cell[aria-selected="true"] {
-    background: var(--cal-dark);
-    color: var(--white);
-}
-
-.day-exercise > button span:nth-child(2),
-.day-cell span:nth-child(2) {
-    margin-top: 2px;
-    font-size: 7px;
-    color: var(--yellow);
-    white-space: nowrap;
 }
