@@ -19,7 +19,6 @@
     const monthFormat = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     const dayFormat = new Intl.DateTimeFormat('en-PH', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'});
 
-    const monthFormat = new Intl.DateTimeFormat('en-PH', {month: 'long', year: 'numeric', timeZone: 'UTC'});
 
     function formatTime(iso){
         return iso ? timeFormat.format(new Date(iso)) : '';
