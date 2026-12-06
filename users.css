@@ -1,18 +1,1553 @@
-.app-logo {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 16px;
+/* ====== Gym Wrath - User Dashboard ====== */
+
+:root {
+    --bg-page: #d9d9d9;        
+    --bg-frame: #352d2e;      
+    --bg-card: #4a3f40;       
+    --yellow: #ffee33;        
+    --yellow-soft: #d9c93a;    
+    --pink: #ffd3dc;           
+    --muted: #8f8384;         
+    --white: #ffffff;
     
+    --font-title: "Kreon", serif;
+    --font-body: "Fira Sans", "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
-.app-logo .logo img {
-    width: 75px;
-    height: auto;
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+ul { list-style: none; }
+a { text-decoration: none; color: inherit; }
+
+body.user-dashboard,
+body.user-attendance,
+body.user-qrcode,
+body.user-planning,
+body.user-calories {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--bg-page);
+    font-family: var(--font-body);
+    color: var(--white);
+}
+
+/* ---------- Phone frame ---------- */
+.phone-frame {
+    position: relative;
+    width: 381px;
+    max-width: 100%;
+    min-height: 800px;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-frame);
+    padding: 0 18px;
+}
+
+/* ---------- Top header (logo + menu) ---------- */
+.app-gym {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 22px 0 0 0;     
+}
+
+.app-gym {
+    min-height: 0;
+}
+
+.app-gym h1 {
+    flex: 0 0 auto;
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: 15px;        
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--yellow);
+}
+
+.app-logo,
+.app-gym img,
+img[src*="GymWrath"] {
     display: block;
+    width: 112px;            
+    min-width: 112px;
+    height: auto;
+    flex-shrink: 0;
+    margin-left: -10px;      
 }
 
-.status-grace { color: #b45309; }
-.status-deactivated { color: #b91c1c; }
-.status-notice { margin-top: 8px; font-size: 0.9rem; }
-.bottom-nav .nav-link.disabled { opacity: 0.35; pointer-events: none; }
+/* Menu (hamburger) icon at the top right */
+.app-gym::after {
+    content: "";
+    width: 36px;
+    height: 26px;
+    margin-top: 2px;
+    border: 2px solid var(--yellow);
+    border-radius: 2px;
+    background:
+        linear-gradient(var(--yellow), var(--yellow)) center 4px  / 24px 3px no-repeat,
+        linear-gradient(var(--yellow), var(--yellow)) center 10px / 24px 3px no-repeat,
+        linear-gradient(var(--yellow), var(--yellow)) center 16px / 24px 3px no-repeat;
+}
+
+/* ---------- Main grid ---------- */
+.user-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 12px;
+    flex: 1;
+    align-content: start;  
+    grid-auto-rows: auto;
+}
+
+.first-left-panel,
+.stats-week,
+.routine-today,
+.bmi-track,
+.calories-track {
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 14px 14px;
+}
+
+/* ---------- Greeting + membership ---------- */
+.member-name {
+    grid-column: 1 / -1;
+}
+
+.member-name > header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.member-name h1 {
+    width: 100%;
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--white);
+    margin-top: -30px;
+}
+
+.member-name h1 span {
+    color: var(--yellow);
+}
+
+.member-name > header > div {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-card);
+    border-radius: 14px;
+    padding: 9px 12px;
+}
+
+.status-active {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.status-expiry {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.status-notice {
+    width: 100%;
+    font-size: 12px;
+    color: var(--pink);
+}
+
+/* ---------- Time in ---------- */
+.first-left-panel {
+    min-height: 130px;
+    display: flex;
+}
+
+.first-left-panel .time-in-stats {
+    width: 100%;
+}
+
+.time-in-stats {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.time-in-stats .label {
+    font-family: var(--font-title);
+    font-size: 20px;
+    color: var(--muted);
+}
+
+.in-value {
+    font-family: var(--font-title);
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--yellow-soft);
+    white-space: nowrap;
+}
+
+.loob-value {
+    font-size: 17px;
+    color: var(--pink);
+}
+
+/* ---------- This week ---------- */
+.stats-week {
+    display: flex;
+    flex-direction: column;
+    padding-top: 10px;
+}
+
+.stats-week > p:first-child {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.week-chart {
+    flex: 1;
+    min-height: 70px;
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 70px;
+    margin: 8px 0 6px;
+}
+
+.week-chart .bar {
+    flex: 1;
+    max-width: 14px;
+    height: var(--bar-value, 40%);
+    background: var(--yellow);
+    border-radius: 1px;
+}
+
+.visits {
+    font-size: 13px;
+    color: var(--pink);
+}
+
+/* ---------- Today's routine ---------- */
+.routine-today {
+    grid-column: 1 / -1;
+    padding: 12px 12px 12px;
+}
+
+.routine-plan-today {
+    position: relative;
+}
+
+.routine-plan-today > p {
+    font-family: var(--font-title);
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.routine-value {
+    font-family: var(--font-title);
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--yellow-soft);
+    margin-top: 2px;
+}
+
+.calendar-routine {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-title);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--yellow);
+}
+
+.calendar-routine .material-symbols-rounded {
+    font-size: 22px;
+}
+
+.exrecise {
+    margin-top: 6px;
+    color: var(--pink);
+}
+
+.exrecise li:only-child {
+    justify-content: flex-end;
+    font-size: 15px;
+    border-bottom: none;
+}
+
+.exrecise li {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 4px 0 2px;
+    border-bottom: 1px solid var(--pink);
+}
+
+.exrecise li:last-child {
+    border-bottom: none;
+}
+
+.exrecise .exercise-name:first-child {
+    flex: 1;
+    font-size: 20px;
+    color: var(--pink);
+}
+
+.exrecise .exercise-name:not(:first-child) {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.routine-today > p:last-child {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 12px;
+}
+
+/* ---------- BMI + Calories ---------- */
+.bmi-track,
+.calories-track {
+    min-height: 122px;
+}
+
+.bmi-stats,
+.calories-stats {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.bmi-stats > p:first-child,
+.calories-stats > p:first-child {
+    font-family: var(--font-title);
+    font-size: 21px;
+    color: var(--muted);
+}
+
+.bmi-stats .value,
+.calories-stats .value {
+    font-family: var(--font-title);
+}
+
+.bmi-stats h2.value,
+.calories-stats h2.value {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--yellow);
+}
+
+.bmi-stats p.value,
+.calories-stats p.value {
+    font-family: var(--font-body);
+    font-size: 17px;
+    color: var(--pink);
+}
+
+/* ---------- Closing reminder (optional element) ---------- */
+.closing-reminder {
+    grid-column: 1 / -1;
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 11px 14px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.user-board:not(:has(.closing-reminder))::after {
+    content: "Closing reminder shows here 30 minutes before closing.";
+    grid-column: 1 / -1;
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 11px 14px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* ---------- Bottom nav ---------- */
+.bottom-button {
+    margin: 12px 0 18px;
+}
+
+.bottom-nav {
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 12px 14px;
+}
+
+.footer-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--muted);
+    border-radius: 12px;
+    transition: color 0.2s ease;
+}
+
+.nav-link .material-symbols-rounded {
+    font-size: 30px;
+}
+
+.nav-link.active,
+.nav-link:hover {
+    color: var(--yellow);
+}
+
+.nav-item:nth-child(3) .nav-link {
+    color: var(--yellow);
+}
+
+.nav-item:nth-child(3) .material-symbols-rounded {
+    font-size: 42px;
+}
+
+.nav-item:nth-child(5) .nav-link {
+    color: var(--yellow);
+}
+
+/* ---------- Empty ---------- */
+.in-value,
+.bmi-stats h2.value,
+.calories-stats h2.value {
+    min-height: 1em;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 420px) {
+    body.user-dashboard { background: var(--bg-frame); }
+    .phone-frame { width: 100%; }
+}
+
+/* ---------- Unified stat cards (Time In, BMI, Calories) ---------- */
+.time-in-stats,
+.bmi-stats,
+.calories-stats {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100%;
+    width: 100%;
+}
+
+.in-value,
+.bmi-stats h2.value,
+.calories-stats h2.value {
+    align-self: center;
+}
+
+.loob-value,
+.bmi-stats p.value,
+.calories-stats p.value {
+    min-height: 1.3em;
+    line-height: 1.3;
+}
+=
+.app-gym {
+    align-items: center;
+}
+.app-gym::after {
+    margin-top: 0;
+}
+
+
+/* ======== ATTENDANCE PAGE  ======== */
+.user-attendance-board {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto 1fr;
+    gap: 10px;
+    align-content: stretch;
+    padding-top: -50px;
+}
+
+.user-attendance-board > h1 {
+    grid-column: 1;
+    font-family: var(--font-title);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--yellow);
+}
+
+.selected-month {
+    grid-column: 2;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.selected-month button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--yellow);
+    font-size: 26px;
+    line-height: 1;
+}
+
+.this-month {
+    font-family: var(--font-title);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--yellow);
+}
+
+/* This month / Last visit cards */
+.attendance-month {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.visit-months,
+.last-visits {
+    display: flex;
+    flex-direction: column;
+    min-height: 124px;
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 14px 14px;
+}
+
+.visit-months > p,
+.last-visits > p {
+    font-family: var(--font-title);
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.visits-value,
+.last-value {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    font-family: var(--font-title);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--yellow);
+}
+
+.visits-value {
+    justify-content: center;
+    text-transform: capitalize;      
+}
+
+.last-value {
+    padding-left: 4px;
+}
+
+.attendace-log-contain {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 18px 12px 14px;
+}
+
+.attendace-log-contain ul {
+    flex: none;
+}
+
+.member-attendance {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0 5px;
+    border-bottom: 1px solid var(--pink);
+}
+
+.member-attendance:last-child {
+    border-bottom: none;
+}
+
+.attendance-date {
+    font-size: 14px;
+    color: var(--pink);
+}
+
+.attendance-time {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: right;
+}
+
+.attendace-log-contain:not(:has(.log-note))::after {
+    content: "auto = closed automatically at closing time. Empty month: No visits yet.";
+    margin-top: 14px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+.log-note {
+    margin-top: 14px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+/* ======= MY QR PAGE  ====== */
+:root {
+    --qr-paper: #a3a3a3;      
+    --qr-ink: #0c4a4a;         
+}
+
+.qr-board {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: var(--attendance-gap);
+}
+
+/* Title */
+.qr-nav h1 {
+    font-family: var(--font-title);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--yellow);
+}
+
+/* Membership banner  */
+.qr-membership-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-card);
+    border-radius: 14px;
+    padding: 9px 12px;
+}
+
+.qr-membership-status {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.qr-membership-expiry {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.qr-card {
+    margin: 14px;
+    padding: 12px 16px 14px;
+    background: var(--qr-paper);
+    border-radius: 16px;
+    box-shadow: 0 0 0 14px var(--bg-card);
+    text-align: center;
+}
+
+.qr-member-name {
+    font-family: var(--font-title);
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--qr-ink);
+}
+
+.qr-code-box {
+    width: 164px;
+    height: 164px;
+    margin: 10px auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+/
+.qr-code-box img,
+.qr-code-box canvas,
+.qr-code-box svg,
+#qr-code-container,
+#qr-code-container img,
+#qr-code-container canvas {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    mix-blend-mode: multiply;     
+}
+
+.qr-code-img[hidden] {
+    display: none;
+}
+
+.qr-warning {
+    font-family: var(--font-title);
+    font-size: 13px;
+    color: var(--qr-ink);
+}
+
+/* Instruction + tip */
+.qr-instruction,
+.qr-tip {
+    padding-left: 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+.qr-instruction {
+    margin-top: 6px;
+}
+
+/* Today status */
+.qr-today-status {
+    margin: 14px 6px 0;
+    background: var(--bg-card);
+    border-radius: 14px;
+    padding: 10px 12px 12px;
+}
+
+.qr-today-label {
+    font-family: var(--font-title);
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.qr-today-value {
+    margin-top: 2px;
+    font-family: var(--font-title);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--yellow);
+}
+/* ====== CALENDAR / PLANNING PAGE ====== */
+:root {
+    --cal-bg: #6d6465;         
+    --cal-dark: #2f2a2b;       
+    --cal-light: #f4f4f4;     
+    --tab-bg: #6a5c5d;         
+}
+
+.planning-board {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: var(--attendance-gap);
+}
+
+/* ---------- Tabs: Calendar / Calories / BMI ---------- */
+.planning-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.tab-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--tab-bg);
+    color: var(--pink);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* active tab */
+.tab-button.active,
+.tab-button[id~="active"] {
+    background: var(--yellow);
+    color: #1d1a1a;
+    font-weight: 600;
+}
+
+/* ---------- Calendar card ---------- */
+.calendar-contain {
+    margin-top: 11px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+    background: var(--cal-bg);
+    border-radius: 18px 18px 0 0;
+    padding: 14px 16px 6px;
+}
+
+.calendar-nav {
+    display: contents;
+}
+
+.calendar-nav button:first-child { grid-column: 1; grid-row: 1; }
+.calendar-view                   { grid-column: 2; grid-row: 1; }
+.calendar-nav button:last-child  { grid-column: 3; grid-row: 1; }
+
+.calendar-nav button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: #2b2526;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.month-calendar {
+    margin: 0 auto;
+    min-width: 130px;
+    padding: 5px 14px;
+    background: var(--cal-light);
+    color: #222;
+    border-radius: 6px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.calendar-panel {
+    margin-top: -10px;     
+    background: var(--cal-bg);
+    border-radius: 0 0 18px 18px;
+    padding: 4px 16px 18px;
+}
+
+.days-name {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    padding: 6px 0 10px;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.day-exercise {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: 8px;
+}
+
+.day-exercise > button,
+.day-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0 auto;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* tiny exercise label under the number ("Rest", "Push") */
+.day-exercise > button span:nth-child(2),
+.day-cell span:nth-child(2) {
+    margin-top: 1px;
+    font-size: 6px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.day-cell.other-month,
+.day-cell.muted {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.day-cell.selected,
+.day-cell.active,
+.day-cell[aria-selected="true"] {
+    background: var(--cal-dark);
+    color: var(--white);
+}
+
+.day-cell.in-range,
+.day-cell.today {
+    background: var(--cal-light);
+    color: #222;
+}
+
+.day-cell.in-range span:nth-child(2),
+.day-cell.today span:nth-child(2) {
+    color: #6d6465;
+}
+
+/* ---------- Selected day's routine ---------- */
+.routine-selected {
+    background: #453b3c;
+    border-radius: 12px;
+    padding: 12px 12px 14px;
+}
+
+.today-date {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.exercise-today {
+    margin-top: 2px;
+    font-family: var(--font-title);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: capitalize;     
+    color: var(--yellow-soft);
+}
+
+.exercise-list {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    column-gap: 4px;
+    margin-top: 6px;
+}
+
+.exercise-list li {
+    padding: 6px 0 3px;
+    border-bottom: 1px solid var(--pink);
+    align-self: end;
+}
+
+.exercise-list li:nth-last-child(-n + 3) {
+    border-bottom: none;
+}
+
+.exercise-item-name {
+    font-family: var(--font-title);
+    font-size: 17px;
+    color: var(--pink);
+}
+
+.exercise-item-sets,
+.exercise-item-reps {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.routine-selected > p:last-child {
+    margin-top: 10px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+/* ======= CALORIES PAGE ======= */
+.calories-board {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: var(--attendance-gap);
+}
+
+.calories-board .planning-nav {
+    margin-bottom: 9px;         
+}
+
+/* ---------- Today kcal card ---------- */
+.planning-cal-today {
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 12px 12px 14px;
+}
+
+.current-cal {
+    font-family: var(--font-title);
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.cal-value {
+    margin-top: 4px;
+    font-family: var(--font-title);
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--yellow);
+}
+
+/* adds the unit: "1,250" -> "1,250 Kcal" (delete this if your JS already writes "Kcal") */
+.cal-value::after {
+    content: " Kcal";
+}
+
+/* ---------- Logged today ---------- */
+.food-logged-today {
+    flex: 1;                     
+    min-height: 150px;
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 14px 10px 12px;
+}
+
+.food-logged-today > p {
+    padding: 0 2px 8px;
+    font-family: var(--font-title);
+    font-size: 16px;
+    color: var(--muted);
+}
+
+.logged-food {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 2px 3px;
+    border-bottom: 1px solid var(--pink);
+}
+
+.logged-food-info {
+    font-size: 14px;
+    color: var(--pink);
+}
+
+/* "Food name · 1 serving" */
+.logged-food-info + .logged-food-info::before {
+    content: "· ";
+}
+
+.logged-food-right {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.logged-food-kcal {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.logged-food-right button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1;
+}
+
+.logged-food-right button:hover {
+    color: var(--yellow);
+}
+
+/* ---------- Add food ---------- */
+.add-food-panel {
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 12px 10px 14px;
+}
+
+.add-food-panel h2 {
+    font-family: var(--font-title);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--yellow);
+}
+
+.add-food-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.food-input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.food-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.food-input-group label {
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.food-input-group input {
+    width: 100%;
+    height: 24px;
+    padding: 0 8px;
+    background: #dcdcdc;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    color: #222;
+    font-family: var(--font-body);
+    font-size: 12px;
+    outline: none;
+}
+
+.food-input-group input::placeholder {
+    color: #8b8586;
+}
+
+.food-input-group input:focus {
+    border-color: var(--yellow);
+}
+
+.btn-add-food {
+    align-self: flex-start;
+    width: 70px;
+    height: 25px;
+    margin-top: 4px;
+    background: var(--yellow);
+    border: none;
+    border-radius: 4px;
+    color: #1d1a1a;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-add-food:hover {
+    filter: brightness(0.92);
+}
+
+.food-message {
+    min-height: 1.3em;
+    font-size: 11px;
+    color: var(--pink);
+}
+
+.food-message:empty {
+    display: none;
+}
+
+/* ====== BMI PAGE ======= */
+.bmi-board {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: var(--attendance-gap);
+}
+
+.bmi-board .planning-nav {
+    margin-bottom: 9px;
+}
+
+/* ---------- Height / weight form ---------- */
+.bmi-calc-panel,
+.bmi-result-panel,
+.bmi-history-panel {
+    background: var(--bg-card);
+    border-radius: 12px;
+}
+
+.bmi-calc-panel {
+    padding: 12px 10px 14px;
+}
+
+.bmi-calc {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bmi-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.bmi-height,
+.bmi-weight {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.bmi-height label,
+.bmi-weight label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.bmi-height input,
+.bmi-weight input {
+    width: 100%;
+    height: 22px;
+    padding: 0 8px;
+    background: #dcdcdc;
+    border: 2px solid transparent;
+    border-radius: 3px;
+    color: #222;
+    font-family: var(--font-body);
+    font-size: 12px;
+    outline: none;
+}
+
+.bmi-height input:focus,
+.bmi-weight input:focus {
+    border-color: var(--yellow);
+}
+
+.calculate-bmi-button {
+    align-self: flex-start;
+    width: 155px;
+    height: 25px;
+    background: var(--yellow);
+    border: none;
+    border-radius: 4px;
+    color: #1d1a1a;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.calculate-bmi-button:hover {
+    filter: brightness(0.92);
+}
+
+/* ---------- Your BMI ---------- */
+.bmi-result-panel {
+    padding: 12px 12px 14px;
+}
+
+.bmi-result-panel > p {
+    font-family: var(--font-title);
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.bmi-display {
+    margin: 2px 0 10px;
+    font-family: var(--font-title);
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--yellow);
+}
+
+/* "22.4 · Normal" */
+#bmi-type::before {
+    content: "· ";
+}
+
+.bmi-categ {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.category {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    background: #7a7172;
+    border-radius: 4px;
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* highlighted category */
+.category.active,
+.category.selected,
+.category.current {
+    background: var(--yellow);
+    color: #1d1a1a;
+}
+
+/* ---------- History ---------- */
+.bmi-history-panel {
+    flex: 1;
+    min-height: 150px;
+    padding: 14px 10px 12px;
+}
+
+.bmi-history-panel > p:first-child {
+    padding: 0 2px 8px;
+    font-family: var(--font-title);
+    font-size: 16px;
+    color: var(--muted);
+}
+
+.bmi-history-list {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 5px 2px 3px;
+    border-bottom: 1px solid var(--pink);
+}
+
+.bmi-history-list:last-child {
+    border-bottom: none;
+}
+
+/* span 1 = date (pink, left), span 2 = weight, span 3 = BMI (muted, right) */
+.bmi-history-list .history-date:first-child {
+    flex: 1;
+    font-size: 14px;
+    color: var(--pink);
+}
+
+.bmi-history-list .history-date:not(:first-child) {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* "70 kg · BMI 22.4" */
+.bmi-history-list .history-date:nth-child(3)::before {
+    content: "· ";
+}
+
+.bmi-history-panel > p:last-child {
+    margin-top: 12px;
+    padding: 0 2px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+
+/* ========= PROFILE PAGE ========= */
+.profile-board {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: var(--attendance-gap);
+}
+
+.profile-nav h1 {
+    font-family: var(--font-title);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--yellow);
+}
+
+/* ---------- Photo + name ---------- */
+.profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.profile-photo {
+    position: relative;
+    flex: none;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #d9d9d9;
+}
+
+.profile-photo-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* no photo yet: hide the empty <img> and show the "Photo" placeholder */
+.profile-photo-img:not([src]),
+.profile-photo-img[src=""],
+.profile-photo-img[src=" "] {
+    display: none;
+}
+
+.ptofile-photo,
+.profile-photo-placeholder {     
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    color: #7a7273;
+}
+
+/* once a real photo is set, hide the placeholder */
+.profile-photo-img[src]:not([src=""]):not([src=" "]) ~ .ptofile-photo,
+.profile-photo-img[src]:not([src=""]):not([src=" "]) ~ .profile-photo-placeholder {
+    display: none;
+}
+
+.profile-name-email {
+    min-width: 0;
+}
+
+.profile-name {
+    font-family: var(--font-title);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--yellow);
+}
+
+.profile-email {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--pink);
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Shared card bits ---------- */
+.card-label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.profile-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 2px 4px;
+    border-bottom: 1px solid currentColor;
+}
+
+.profile-field-label {
+    font-size: 14px;
+}
+
+.profile-field-value {
+    font-size: 12px;
+}
+
+/* ---------- Membership (yellow card) ---------- */
+.profile-membership {
+    margin-top: 4px;
+    background: var(--yellow);
+    border-radius: 12px;
+    padding: 12px 12px 14px;
+}
+
+.profile-membership .card-label {
+    color: #5a5530;
+}
+
+.membership-status {
+    margin: 0 0 6px;
+    font-family: var(--font-title);
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #2b2526;
+}
+
+.profile-membership .profile-row {
+    color: #5a5530;                 
+}
+
+.profile-membership .profile-field-label {
+    color: #2b2526;
+}
+
+.profile-membership .profile-field-value {
+    color: #5a5530;
+}
+
+/* ---------- Details ---------- */
+.profile-details {
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 10px 12px 12px;
+}
+
+.profile-details .profile-row {
+    color: var(--muted);          
+}
+
+.profile-details .profile-field-label {
+    color: var(--pink);
+}
+
+.profile-details .profile-field-value {
+    color: var(--muted);
+}
+
+.profile-details > p:last-child {
+    margin-top: 10px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+/* ---------- Action buttons ---------- */
+.profile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.btn-profile-action {
+    width: 100%;
+    height: 26px;
+    background: var(--yellow);
+    border: none;
+    border-radius: 4px;
+    color: #1d1a1a;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-profile-action:hover {
+    filter: brightness(0.92);
+}
+
+.profile-message {
+    font-size: 11px;
+    color: var(--pink);
+}
+
+.profile-message:empty {
+    display: none;
+}
