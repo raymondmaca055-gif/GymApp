@@ -19,15 +19,14 @@
 
         <header class="app-gym">
              <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
-        </a>
         </header>
 
 
         <main class="planning-board">
             <div class="planning-nav">
-                <a href="users-planning.html" class="tab-button" id="calendar-button active">Calendar</a>
-                <a href="users-calories.html" class="tab-button" id="calendar-button">Calories</a>
-                <a href="users-bmi.html" class="tab-button" id="calendar-button">BMI</a>
+                <a href="users-planning.html" class="tab-button active">Calendar</a>
+                <a href="users-calories.html" class="tab-button" id="calories-tab">Calories</a>
+                <a href="users-bmi.html" class="tab-button" id="bmi-tab">BMI</a>
             </div>
 
             <section class="calendar-contain">
@@ -38,8 +37,8 @@
                 </div>
                 
                 <div class="calendar-nav">
-                    <button class="material-symbols-rounded " type="button" class="month-button" id="previous-button">keyboard_arrow_left</button>
-                    <button class="material-symbols-rounded " type="button" class="month-button" id="prev-button">keyboard_arrow_right</button>
+                    <button class="material-symbols-rounded month-button" type="button" id="previous-button">keyboard_arrow_left</button>
+                    <button class="material-symbols-rounded month-button" type="button" id="next-button">keyboard_arrow_right</button>
                 </div>
             </section>
 
@@ -52,16 +51,10 @@
                     <span>T</span>
                     <span>F</span>
                     <span>S</span>
-                </div>    
-                
-                <!----(JS) FEFETCH nito yung nasa routine plan na bibgay ng admin which is yung reps and sets-->
-                <!----EXAMPLE LANG ULE TONG NASA BABA-->
-               <div class="day-exercise" id="calendar-months">
-                    
-                        <span>1</span>
-                        <span>Rest</span>
-                    </button>
                 </div>
+
+                <!----(JS) FEFETCH nito yung nasa routine plan na bibgay ng admin which is yung reps and sets-->
+                <div class="day-exercise" id="calendar-months"></div>
             </section>
 
 
@@ -112,7 +105,7 @@
                      <span class="material-symbols-rounded">qr_code_scanner</span>
                         </a>
                     </li>
-`
+
                     <li class="nav-item">
                         <a href="users-planning.html " class="nav-link active">
                             <span class="material-symbols-rounded">fitness_center</span>
@@ -127,7 +120,9 @@
                 </ul>
              </nav>
         </footer>
+    </div>
     <script src="auth.js" defer></script>
      <script src="script.js" defer></script>
     <script src="users-planning.js" defer></script>
 </body>
+</html>

@@ -1145,3 +1145,20 @@ mongoose.connect(process.env.MONGO_URI)
         console.error('❌ Database connection error:', err.message);
         process.exit(1);
     });
+
+    // GET /api/member/routine
+// Read-only. The logged-in member's OWN whole week (7 days), built by the admin. Used by the calendar.
+// Buong 7-day routine plan ng naka-login na member (para sa Calendar sa users-planning.html)
+// Buong 7-day routine plan ng naka-login na member (para sa Calendar sa users-planning.html)
+app.get('/api/member/routine', authRequired, activeMemberOnly, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members only.' });
+        }
+        const days = await loadWeekPlan(req.user._id);
+        res.json({ days });
+    } catch (error) {
+        console.error('Member routine error:', error);
+        res.status(500).json({ message: 'Server error loading routine plan.' });
+    }
+});

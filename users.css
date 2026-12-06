@@ -85,19 +85,8 @@ img[src*="GymWrath"] {
     margin-left: -10px;      
 }
 
-/* Menu (hamburger) icon at the top right */
-.app-gym::after {
-    content: "";
-    width: 36px;
-    height: 26px;
-    margin-top: 2px;
-    border: 2px solid var(--yellow);
-    border-radius: 2px;
-    background:
-        linear-gradient(var(--yellow), var(--yellow)) center 4px  / 24px 3px no-repeat,
-        linear-gradient(var(--yellow), var(--yellow)) center 10px / 24px 3px no-repeat,
-        linear-gradient(var(--yellow), var(--yellow)) center 16px / 24px 3px no-repeat;
-}
+
+
 
 /* ---------- Main grid ---------- */
 .user-board {
@@ -469,7 +458,7 @@ img[src*="GymWrath"] {
     min-height: 1.3em;
     line-height: 1.3;
 }
-=
+
 .app-gym {
     align-items: center;
 }
@@ -689,7 +678,7 @@ img[src*="GymWrath"] {
     align-items: center;
     justify-content: center;
 }
-/
+
 .qr-code-box img,
 .qr-code-box canvas,
 .qr-code-box svg,
@@ -929,23 +918,26 @@ img[src*="GymWrath"] {
 }
 
 .exercise-list {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    column-gap: 4px;
+    display: flex;
+    flex-direction: column;
     margin-top: 6px;
 }
 
 .exercise-list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
     padding: 6px 0 3px;
     border-bottom: 1px solid var(--pink);
-    align-self: end;
 }
 
-.exercise-list li:nth-last-child(-n + 3) {
+.exercise-list li:last-child {
     border-bottom: none;
 }
 
 .exercise-item-name {
+    flex: 1;
     font-family: var(--font-title);
     font-size: 17px;
     color: var(--pink);
@@ -1384,6 +1376,8 @@ img[src*="GymWrath"] {
     border-radius: 50%;
     overflow: hidden;
     background: #d9d9d9;
+    cursor: pointer;
+    user-select: none;
 }
 
 .profile-photo-img {
@@ -1550,4 +1544,21 @@ img[src*="GymWrath"] {
 
 .profile-message:empty {
     display: none;
+}
+
+.day-exercise > button.active,
+.day-exercise > button.selected,
+.day-cell.selected,
+.day-cell.active,
+.day-cell[aria-selected="true"] {
+    background: var(--cal-dark);
+    color: var(--white);
+}
+
+.day-exercise > button span:nth-child(2),
+.day-cell span:nth-child(2) {
+    margin-top: 2px;
+    font-size: 7px;
+    color: var(--yellow);
+    white-space: nowrap;
 }

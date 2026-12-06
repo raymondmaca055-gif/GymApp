@@ -16,7 +16,7 @@
     let requestId = 0;
 
     const timeFormat = new Intl.DateTimeFormat('en-PH', {hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila'});
-
+    const monthFormat = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     const dayFormat = new Intl.DateTimeFormat('en-PH', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'});
 
     const monthFormat = new Intl.DateTimeFormat('en-PH', {month: 'long', year: 'numeric', timeZone: 'UTC'});
@@ -61,28 +61,8 @@
             const total = renderHeatmap(heatmapEl, data.today, data.heatmap, 12);
             heatmapEl.setAttribute('aria-label', `${total} visit${total === 1 ? '' : 's'} in the last 12 weeks`);
         }
-
-        //LIST NG MGA VISITS
-        listEl.replaceChildren();
-        emptyEl.hidden = data.visits.length > 0;
-
-        for (const v of data.visits) {
-            const li = document.createElement('li');
-            li.className = 'visit-row';
-
-            const dateSpan = document.createElement('span');
-            dateSpan.className = 'visit-date';
-            dateSpan.textContent = formatDay(v.date);
-
-            const timeSpan = document.createElement('span');
-            timeSpan.className = 'visit-time';
-            timeSpan.textContent = visitText(v);
-
-            li.append(dateSpan, timeSpan);
-            listEl.appendChild(li);
-        }
+        
     }
-
     //CALL YUNG SERVER PARA SA MONTHS
     async function load(month) {
         const mine = ++requestId;
