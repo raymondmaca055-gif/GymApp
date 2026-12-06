@@ -9,8 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
- <link href="https://fonts.googleapis.com/css2?family=Kreon:wght@300..700&display=swap" rel="stylesheet">
-    
+
     <link rel="stylesheet" href="users.css">
 </head>
 
@@ -18,10 +17,8 @@
     <div class="phone-frame">
 
        <header class="app-gym">
-             <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
-        </a>
+            <h1>Gym Wrath</h1>
         </header>
-
         
 
         <main class="profile-board">
@@ -32,10 +29,11 @@
             <!----Js Member profile na to-->
         <section class="profile-identity">
                 <!-----JS ifefetch na dito yung photo url na manggagaling sa file and it will go to admin table members-->
-            <div class="profile-photo" id="profile-photo-box">
-                <img src=" " class="profile-photo-img" id="profile-photo">
+            <div class="profile-photo" id="profile-photo-box" role="button" tabindex="0" title="Upload photo">
+                <img src="" class="profile-photo-img" id="profile-photo" alt="Member profile photo">
                 <span class="ptofile-photo" id="profile-photo-placeholder">photo</span>
-            </div>    
+            </div>
+            <input type="file" id="photoInput" name="photo" accept="image/*" hidden> <!-- CHANGED: added name="photo" --> 
 
             <!----JS ifefetch na dito yung name at email ng member-->
                 <div class="profile-name-email">
@@ -109,7 +107,7 @@
                      <span class="material-symbols-rounded">qr_code_scanner</span>
                         </a>
                     </li>
-`
+
                     <li class="nav-item">
                         <a href="users-planning.html " class="nav-link ">
                             <span class="material-symbols-rounded">fitness_center</span>
@@ -124,5 +122,7 @@
                 </ul>
              </nav>
         </footer>
-    <script src="user-dashboard.js" defer></script>
+    <script src="auth.js" defer></script>
+     <script src="script.js" defer></script>
+    <script src="users-profile.js" defer></script>
 </body>

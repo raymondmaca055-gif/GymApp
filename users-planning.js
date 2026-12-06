@@ -1,4 +1,4 @@
-  const months = [
+const months = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
   ];
@@ -8,28 +8,31 @@
   // DITO ILALAGAY YUNG 7 DAYS NA GALING SA ADMIN ROUTINE PLAN YUNG Monday tapos exercises
   let plan = {};
 
-  let currentDate = new Date();
-  currentDate.setDate(1);                    // first day ng current month
-  let selectedDay = new Date().getDate();    // today
+  const today = new Date();
+  let currentDate = new Date(today.getFullYear(), today.getMonth(), 1); // first day ng current month
+  let selectedDay = today.getDate();                                    // today
 
   const monthYear = document.getElementById("current-month");
   const daysContainer = document.getElementById("calendar-months");
   const prevButton = document.getElementById("previous-button");
-  const nextButton = document.getElementById("prev-button");
+  const nextButton = document.getElementById("next-button");
   const selectedDate = document.getElementById("selected-date");
   const selectedTitle = document.getElementById("selected-exercise");
   const exerciseList = document.getElementById("selected-exercise-today");
 
   // "Whole body" -> "Whole" para kasya sa calendar
   function shortTitle(title) {
-    return title === "Whole body" ? "Whole" : title;
+    if (!title) return "";
+    if (title === "Whole body" || title === "Whole Body") return "Whole";
+    return title;
   }
 
   // "Push" -> "Push Day"
   function longTitle(title) {
-    if (title === "Rest") return "Rest Day";
-    if (title === "Whole body") return "Whole Body";
-    return title + " Day";
+    if (!title) return "No Routine Yet";
+    if (title === "Rest" || title === "Rest Day") return "Rest Day";
+    if (title === "Whole body" || title === "Whole Body") return "Whole Body";
+    return title.endsWith(" Day") ? title : `${title} Day`;
   }
 
   function renderCalendar(date) {
@@ -39,7 +42,7 @@
     const lastDay = new Date(year, month + 1, 0).getDate();
 
     if (selectedDay > lastDay) {
-      selectedDay = 1;
+      selectedDay = lastDay;
     }
 
     if (monthYear) {
@@ -56,7 +59,7 @@
       daysContainer.appendChild(emptySlot);
     }
 
-    ///// Dates 1lastDay
+    ///// Dates 1..lastDay
     for (let i = 1; i <= lastDay; i++) {
       const weekday = new Date(year, month, i).getDay();
       const routine = plan[weekdays[weekday]];          // routine ng admin para sa weekday na to
@@ -94,10 +97,10 @@
     exerciseList.replaceChildren();
 
     // WALA PANG NILAGAY SI ADMIN
-    if (!routine) {
-      selectedTitle.textContent = "No routine yet";
+    if (!routine || !routine.title) {
+      selectedTitle.textContent = "No Routine Yet";
       const li = document.createElement("li");
-      li.textContent = "Its your Rest Day.";
+      li.textContent = "Your trainer has not set a routine yet.";
       exerciseList.appendChild(li);
       return;
     }
@@ -105,15 +108,18 @@
     selectedTitle.textContent = longTitle(routine.title);
 
     // REST DAY O WALANG EXERCISE
-    if (routine.exercises.length === 0) {
+    const exercises = Array.isArray(routine.exercises) ? routine.exercises : [];
+    if (exercises.length === 0) {
       const li = document.createElement("li");
-      li.textContent = routine.title === "Rest" ? "Rest day. Recover well!" : "No exercises planned for this day.";
+      li.textContent = routine.title === "Rest"
+        ? "It's your Rest Day. Recover well!"
+        : "No exercises planned for this day.";
       exerciseList.appendChild(li);
       return;
     }
 
     // ISANG ROW KADA EXERCISE: name, sets, reps
-    for (const ex of routine.exercises) {
+    for (const ex of exercises) {
       const li = document.createElement("li");
       const name = document.createElement("span");
       name.className = "exercise-item-name";
@@ -130,26 +136,31 @@
   }
 
   prevButton?.addEventListener("click", () => {
-    currentDate.setMonth(currentDate.getMonth() - 1);
+    currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
     renderCalendar(currentDate);
   });
 
   nextButton?.addEventListener("click", () => {
-    currentDate.setMonth(currentDate.getMonth() + 1);
+    currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
     renderCalendar(currentDate);
   });
 
   // KUNIN YUNG ROUTINE NI ADMIN SA SERVER BAGO I-RENDER
   async function loadPlan() {
-    if (!requireRole("member")) return;     // PAG DI MEMBER BALIK SA LOGIN
     try {
+      if (typeof requireRole === "function" && !requireRole("member")) return;     // PAG DI MEMBER BALIK SA LOGIN
       const me = await apiFetch("/api/me");
-      if (me.status === "deactivated") {    // LOCKED YUNG FEATURES PAG DEACTIVATED
+      if (me && me.status === "deactivated") {      // LOCKED YUNG FEATURES PAG DEACTIVATED
         window.location.href = "users-profile.html";
         return;
       }
       const data = await apiFetch("/api/member/routine");
-      for (const d of data.days) plan[d.day] = d;
+      plan = {};
+      if (data && Array.isArray(data.days)) {
+        for (const d of data.days) {
+          if (d && d.day) plan[d.day] = d;
+        }
+      }
     } catch (err) {
       selectedTitle.textContent = "Unavailable";
       exerciseList.replaceChildren();

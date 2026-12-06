@@ -16,7 +16,7 @@
     let requestId ='0';
 
     const timeFormat = new Intl.DateTimeFormat('en-PH', {hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila'});
-
+    const monthFormat = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     const dayFormat = new Intl.DateTimeFormat('en-PH', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'});
 
     function formatTime(iso){
@@ -59,6 +59,7 @@
             const total = renderHeatmap(heatmapEl, data.today, data.heatmap, 12);
             heatmapEl.setAttribute('aria-label', `${total} visit${total === 1 ? '' : 's'} in the last 12 weeks`);
         }
+        
         
     }
     //CALL YUNG SERVER PARA SA MONTHS

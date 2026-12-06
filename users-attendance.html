@@ -5,98 +5,98 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gym Wrath - User Attendance</title>
 
-    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
     <link href="https://fonts.googleapis.com/css2?family=Kreon:wght@300..700&display=swap" rel="stylesheet">
-    
+
     <link rel="stylesheet" href="users.css">
 </head>
 
 <body class="dashboard user-attendance">
     <div class="phone-frame">
         <header class="app-gym">
-             <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
-        </a>
+            <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
         </header>
-        
+
         <main class="user-attendance-board">
             <h1>Attendance</h1>
 
-            <!-------js sya na mag pprev/and next selected na months na fefetch galing sa admin attendance-->
+            <!------- JS siya na mag-prev/next ng selected na months na fe-fetch galing sa admin attendance ------->
             <div class="selected-month">
-                 <button class="material-symbols-rounded " type="button" class="month-button" id="prev-button">keyboard_arrow_left</button>
-                 <!----Js din sya like kapag nag next or previous is kung ano ung month ayun ung magssshow up sa table below-->
-                 <span class="this-month" id="current-month">November</span>
-                 <button class="material-symbols-rounded " type="button" class="month-button" id="prev-button">keyboard_arrow_right</button>
+                <button class="material-symbols-rounded month-button" type="button" id="prev-month">keyboard_arrow_left</button>
+                <!---- JS din siya like kapag nag next o previous ay kung anong month ayun ang magsho-show up sa ibaba ---->
+                <span class="this-month" id="month-label">November</span>
+                <button class="material-symbols-rounded month-button" type="button" id="next-month">keyboard_arrow_right</button>
             </div>
 
             <section class="attendance-month">
                 <div class="visit-months">
                     <p>This month</p>
-                    <!----Fefetch din nito ung attendance sa admin kung ilang beses sya sya pumunta ng gym or nag time in-->
-                    <!-----example text lang tong '12 visits' para lang may masundan-->
-                    <h2 class="visits-value" id="month-visits-value">12 visits</h2>
+                    <!---- Fe-fetch din nito yung attendance sa admin kung ilang beses siya pumunta ng gym o nag time-in ---->
+                    <!----- Example text lang tong '12 visits' para may masundan ----->
+                    <h2 class="visits-value" id="month-count">12 visits</h2>
                 </div>
-                    
+
                 <div class="last-visits">
                     <p>Last Visit</p>
-                    <!----Fefetch din nito ung attendance sa admin kung ilang beses sya sya pumunta ng gym or nag time in-->
-                    <!-----example text lang tong '12 visits' para lang may masundan-->
-                    <h2 class="last-value" id="last-visits-value">Today 6:02 PM</h2>
+                    <!---- Fe-fetch din nito yung huling bisita niya galing sa backend ---->
+                    <!----- Example text lang tong 'Today 6:02 PM' para may masundan ----->
+                    <h2 class="last-value" id="last-visit">Today 6:02 PM</h2>
                 </div>
             </section>
 
+            <!---- Para sa error o status message mula sa user-attendance.js ---->
+            <p id="message" class="attendance-message"></p>
+
             <section class="attendace-log-contain">
-                <!-----JS ule dito na magshshowup ung attendance ng members within this month or previous month-->
-                <!----Example lnag ule tong lalagay ko para lang may masuindan-->
-                <ul>
+                <!----- JS ulit dito na magsho-show up ung attendance ng members within this month o previous month ---->
+                <!---- Example lang ulit tong lalagay ko para may masundan ---->
+                <ul id="visit-list">
                     <li class="member-attendance">
-                        <span class="attendance-date">Sat, Nov  28</span>
+                        <span class="attendance-date">Sat, Nov 28</span>
                         <span class="attendance-time">6:02PM - 9:00Pm</span>
                     </li>
                 </ul>
-
+                <p id="empty-visit" hidden>No visits yet.</p>
             </section>
         </main>
-          
+
         <footer class="bottom-button">
             <nav class="bottom-nav">
                 <ul class="footer-nav">
-
                     <li class="nav-item">
-                        <a href="users-dashboard.html" class="nav-link ">
+                        <a href="users-dashboard.html" class="nav-link">
                             <span class="material-symbols-rounded">home</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                                
                         <a href="users-attendance.html" class="nav-link active">
                             <span class="material-symbols-rounded">checklist</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                        <a href="users-qrcode.html" class="nav-link ">
-                     <span class="material-symbols-rounded">qr_code_scanner</span>
+                        <a href="users-qrcode.html" class="nav-link">
+                            <span class="material-symbols-rounded">qr_code_scanner</span>
                         </a>
                     </li>
-`
                     <li class="nav-item">
-                        <a href="users-planning.html " class="nav-link ">
+                        <a href="users-planning.html" class="nav-link">
                             <span class="material-symbols-rounded">fitness_center</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                        <a href="users-profile.html" class="nav-link ">
+                        <a href="users-profile.html" class="nav-link">
                             <span class="material-symbols-rounded">person</span>
                         </a>
                     </li>
                 </ul>
-             </nav>
+            </nav>
         </footer>
-    <script src="user-dashboard.js" defer></script>
+    </div>
+
+    <script src="auth.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="user-attendance.js" defer></script>
 </body>
+</html>
