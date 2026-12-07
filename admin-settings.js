@@ -6,7 +6,6 @@
 
     // ---------- 0. Make a missing id easy to find ----------
     const needed = [
-        'gym-name', 'save-gym-name', 'msg-gym',
         'open-time', 'close-time', 'save-time', 'msg-time',
         'grace-days', 'save-membership', 'msg-membership',
         'current-password', 'new-password', 'change-password', 'msg-password'
@@ -25,13 +24,12 @@
 
     // Put the values the SERVER really saved into the boxes (so the screen never disagrees with the database).
     function fill(settings) {
-        $('gym-name').value   = settings.name;
         $('open-time').value  = settings.openTime;
         $('close-time').value = settings.closeTime;
         $('grace-days').value = settings.graceDays;
     }
 
-    // The three "settings" cards save the same way: send only their own fields, show the result.
+    // The two "settings" cards save the same way: send only their own fields, show the result.
     async function saveSettings(button, messageElement, changes) {
         button.disabled = true;                      // stops a double click from sending two requests
         show(messageElement, 'Saving...', '');
@@ -46,11 +44,7 @@
         }
     }
 
-    // ---------- 2. The three settings cards ----------
-    $('save-gym-name').addEventListener('click', () => {
-        saveSettings($('save-gym-name'), $('msg-gym'), { name: $('gym-name').value });
-    });
-
+    // ---------- 2. The two settings cards ----------
     $('save-time').addEventListener('click', () => {
         saveSettings($('save-time'), $('msg-time'), {
             openTime: $('open-time').value,
@@ -97,7 +91,7 @@
             const data = await api('/api/admin/settings');
             fill(data.settings);
         } catch (error) {
-            show($('msg-gym'), error.message, 'error');
+            show($('msg-time'), error.message, 'error');
         }
     }
 

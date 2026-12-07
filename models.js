@@ -64,9 +64,9 @@ routineSchema.index({ memberId: 1, dayOfWeek: 1 }, { unique: true });
 
 // 6. GYMS COLLECTION ('gyms')
 const gymSchema = new mongoose.Schema({
-    name: { type: String, default: 'Gym Wrath', trim: true },
-    // No longer required: members now show a QR and the admin scans it, so the gym has no QR of its own.
-    qrToken: { type: String, unique: true },
+    // Gym Wrath is built for ONE gym: this collection holds ONE document, and the gym's name is not stored
+    // anywhere (it is the app's own name). No other collection needs a gymId either.
+    // (The old "name" and "qrToken" fields are gone: members show a QR and the admin scans it.)
     openTime: { type: String, default: '06:00' },    // "HH:mm", Philippine time
     closeTime: { type: String, default: '21:00' },   // "HH:mm", open visits are closed at this time
     graceDays: { type: Number, default: 3 }          // days after expiry when a member can still renew

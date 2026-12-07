@@ -241,13 +241,15 @@ function activeMemberOnly(req, res, next) {
 // =====================================================================
 
 
-const DEFAULT_SETTINGS = { name: 'Gym Wrath', openTime: '06:00', closeTime: '21:00', graceDays: 3 };
+// Gym Wrath is built for ONE specific gym, so the gym's name is not a setting. Opening and closing time and
+// grace days live in the single "gyms" document; a copy is kept in memory and refreshed after every save.
+const DEFAULT_SETTINGS = { openTime: '06:00', closeTime: '21:00', graceDays: 3 };
 let gymSettings = { ...DEFAULT_SETTINGS };
 
 async function loadSettings() {
     const gym = await Gym.findOne();
     gymSettings = gym
-        ? { name: gym.name, openTime: gym.openTime, closeTime: gym.closeTime, graceDays: gym.graceDays }
+        ? { openTime: gym.openTime, closeTime: gym.closeTime, graceDays: gym.graceDays }
         : { ...DEFAULT_SETTINGS };
 }
 
@@ -935,7 +937,7 @@ app.put('/api/admin/members/:id/routines/:day', authRequired, adminOnly, async (
 });
 
 // =====================================================================
-// SETTINGS (admin): gym name, opening hours, grace days, my password
+// SETTINGS (admin): opening hours, grace days, my password
 // =====================================================================
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;     // "HH:mm", 24-hour
 
@@ -951,19 +953,13 @@ app.get('/api/admin/settings', authRequired, adminOnly, async (req, res) => {
 });
 
 // PUT /api/admin/settings
-// The body may hold any of: name, openTime, closeTime, graceDays. Only the fields that are sent are changed,
+// The body may hold any of: openTime, closeTime, graceDays. Only the fields that are sent are changed,
 // so each card on the Settings page can save on its own.
 app.put('/api/admin/settings', authRequired, adminOnly, async (req, res) => {
     try {
         const body = req.body || {};
         const changes = {};
 
-        if ('name' in body) {
-            const name = typeof body.name === 'string' ? body.name.trim() : '';
-            if (!name) return res.status(400).json({ message: 'Enter the gym name.' });
-            if (name.length > 60) return res.status(400).json({ message: 'Gym name is too long (60 characters max).' });
-            changes.name = name;
-        }
         if ('openTime' in body) {
             if (typeof body.openTime !== 'string' || !TIME_PATTERN.test(body.openTime)) {
                 return res.status(400).json({ message: 'Enter a valid opening time.' });
@@ -1126,8 +1122,9 @@ mongoose.connect(process.env.MONGO_URI)
         // models.js: it drops the old one and builds the new one. Safe to run on every start.
         try {
             await Routine.syncIndexes();
+            await Gym.syncIndexes();     // drops the old unique index on qrToken, which no longer exists in the model
         } catch (error) {
-            console.warn('Could not sync the routines indexes:', error.message);
+            console.warn('Could not sync the indexes:', error.message);
         }
 
         // Load the saved gym settings (grace days, closing time...) before the first request arrives.
