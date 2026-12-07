@@ -11,3 +11,6 @@ photoInput?.addEventListener("change", () => {
   if (!file || !photoImg) return;
   photoImg.src = URL.createObjectURL(file);
 });
+
+// logout() already comes from auth.js, so this line only connects the button to it
+document.getElementById("logout-btn")?.addEventListener("click", logout);
