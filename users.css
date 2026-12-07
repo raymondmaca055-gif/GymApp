@@ -916,24 +916,28 @@ img[src*="GymWrath"] {
     color: var(--yellow-soft);
 }
 
+/* ---------- Selected day's routine ---------- */
 .exercise-list {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    column-gap: 4px;
+    display: flex;
+    flex-direction: column;
     margin-top: 6px;
 }
 
 .exercise-list li {
-    padding: 6px 0 3px;
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 6px 0 4px;
     border-bottom: 1px solid var(--pink);
-    align-self: end;
 }
 
-.exercise-list li:nth-last-child(-n + 3) {
+.exercise-list li:last-child {
     border-bottom: none;
 }
 
 .exercise-item-name {
+    flex: 1;
     font-family: var(--font-title);
     font-size: 17px;
     color: var(--pink);
@@ -941,8 +945,7 @@ img[src*="GymWrath"] {
 
 .exercise-item-sets,
 .exercise-item-reps {
-    font-size: 11px;
-    color: var(--muted);
+    font-size: 13px;
     white-space: nowrap;
 }
 

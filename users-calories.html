@@ -3,63 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gym Wrath - User Planning</title>
+    <title>Gym Wrath - Calories</title>
 
-    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
- <link href="https://fonts.googleapis.com/css2?family=Kreon:wght@300..700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Kreon:wght@300..700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="users.css">
 </head>
 
 <body class="dashboard user-planning">
     <div class="phone-frame">
 
-       <header class="app-gym">
-             <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
-        </a>
+        <header class="app-gym">
+            <img src="image/GymWrath (1).svg" alt="Gym Wrath logo">
         </header>
-
 
         <main class="calories-board">
             <div class="planning-nav">
-                <a href="users-planning.html" class="tab-button" id="calendar-button ">Calendar</a>
-                <a href="users-calories.html" class="tab-button" id="calendar-button active">Calories</a>
-                <a href="users-bmi.html" class="tab-button" id="calendar-button">BMI</a>
+                <a href="users-planning.html" class="tab-button" id="calendar-tab">Calendar</a>
+                <a href="users-calories.html" class="tab-button active" id="calories-tab">Calories</a>
+                <a href="users-bmi.html" class="tab-button" id="bmi-tab">BMI</a>
             </div>
 
-            <!----yung JS here is nakabase sya sa table sa baba neto, which means kapag nag add ng food and nagfill up yun sa table the yung mga kcal na nadon is magaadd and mapupunta sya dito sa 'Today Kcal'-->
+            <!---- Yung JS here is nakabase siya sa table/list sa baba neto, kapag nag-add ng food at nag-fill up sa listahan, yung mga kcal na nandoon ay mag-a-add at mapupunta dito sa 'Today Kcal' ---->
             <div class="planning-cal-today">
                 <p class="current-cal">Today</p>
-                <h2 class="cal-value" id="today-calories">1,250</h2>
+                <h2 class="cal-value" id="today-calories">0</h2>
             </div>
 
-
-            <!---eto na yung JS na mga food na na ilog ng users-->
+            <!--- Eto na yung JS na mga food na na-log ng users --->
             <section class="food-logged-today">
                 <p>Logged Today</p>
 
-
-                <!----JS and database ule dito naman yung mga food na sinelect mo yung sinuggest that came from admin bali example lang ule yung food name and 1 serving na nakaindicate-->
-                <ul class="food-list-logged">
+                <!---- JS at database ulit dito yung mga food na na-log ng user; example lang yung item sa ibaba para may masundan ---->
+                <ul class="food-list-logged" id="logged-food-list">
                     <li class="logged-food">
                         <span class="logged-food-info">Food Name</span>
                         <span class="logged-food-info">1 serving</span>
-                        
+
                         <span class="logged-food-right">
                             <span class="logged-food-kcal">250 kcal</span>
-                            <button class="material-symbols-rounded " type="button" class="removee-button" id="remove-kcal-button">remove</button>
+                            <button class="material-symbols-rounded remove-button" type="button" aria-label="Remove item">remove</button>
                         </span>
                     </li>
                 </ul>
             </section>
 
-
-
-            <!---manually input ng user kung ano yung food na kinain nya ilang serve and how many cal -->
-           <section class="add-food-panel">
+            <!--- Manually input ng user kung ano yung food na kinain niya, ilang serve, at how many cal --->
+            <section class="add-food-panel">
                 <h2>Add food</h2>
 
                 <form id="add-food-form" class="add-food-form" autocomplete="off">
@@ -103,44 +96,43 @@
                     <p id="food-message" class="food-message" role="status"></p>
                 </form>
             </section>
+        </main>
 
-            <footer class="bottom-button">
+        <footer class="bottom-button">
             <nav class="bottom-nav">
                 <ul class="footer-nav">
-
                     <li class="nav-item">
-                        <a href="users-dashboard.html" class="nav-link active">
+                        <a href="users-dashboard.html" class="nav-link">
                             <span class="material-symbols-rounded">home</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                                
-                        <a href="users-attendance.html" class="nav-link ">
+                        <a href="users-attendance.html" class="nav-link">
                             <span class="material-symbols-rounded">checklist</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                        <a href="users-qrcode.html" class="nav-link ">
-                     <span class="material-symbols-rounded">qr_code_scanner</span>
+                        <a href="users-qrcode.html" class="nav-link">
+                            <span class="material-symbols-rounded">qr_code_scanner</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                        <a href="users-planning.html " class="nav-link ">
+                        <a href="users-planning.html" class="nav-link active">
                             <span class="material-symbols-rounded">fitness_center</span>
                         </a>
                     </li>
-
                     <li class="nav-item">
-                        <a href="users-profile.html" class="nav-link ">
+                        <a href="users-profile.html" class="nav-link">
                             <span class="material-symbols-rounded">person</span>
                         </a>
                     </li>
                 </ul>
-             </nav>
+            </nav>
         </footer>
+    </div>
+
     <script src="auth.js" defer></script>
     <script src="script.js" defer></script>
     <script src="users-calories.js" defer></script>
+</body>
+</html>
