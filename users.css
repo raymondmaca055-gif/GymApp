@@ -1539,3 +1539,27 @@ img[src*="GymWrath"] {
 .profile-message:empty {
     display: none;
 }
+
+/* "New code in 0:42" under the QR, inside the paper-colored card */
+.qr-countdown {
+    margin-top: 4px;
+    font-family: var(--font-title);
+    font-size: 12px;
+    color: var(--qr-ink);
+}
+
+/* error line (hidden while empty) */
+.qr-message {
+    padding-left: 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--pink);
+}
+.qr-message:empty {
+    display: none;
+}
+
+/* the code on screen has stopped working: fade it so nobody tries to scan it */
+.qr-card.qr-expired .qr-code-img {
+    opacity: 0.2;
+}
