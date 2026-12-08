@@ -49,12 +49,18 @@ document.querySelectorAll('.nav-link[href="index.html"]').forEach((link) => {
 //    "account deactivated", and the admin must SEE that message instead of being sent to the login page.
 //  - a network failure is NOT caught: it reaches the caller as a TypeError (admin-qr.js relies on that).
 async function apiFetch(url, options = {}) {
+    const headers = {
+        ...(options.headers || {}),
+        Authorization: 'Bearer ' + localStorage.getItem('token')
+    };
+
+    if (options.body && !headers['Content-Type'] && !headers['content-type']) {
+        headers['Content-Type'] = 'application/json';
+    }
+
     const response = await fetch(url, {
         ...options,
-        headers: {
-            ...(options.headers || {}),
-            Authorization: 'Bearer ' + localStorage.getItem('token')
-        }
+        headers
     });
 
     const data = await response.json().catch(() => ({}));

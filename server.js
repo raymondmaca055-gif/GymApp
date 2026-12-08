@@ -7,9 +7,9 @@ const jwt = require('jsonwebtoken');
 const QRCode = require('qrcode');
 const crypto = require('crypto');
 
-
 // CHANGED: Routine, FoodLog, Food, and BmiLog added
 const { Member, Attendance, Gym, Routine, FoodLog, Food, BmiLog } = require('./models');
+
 // Stop right away if a needed secret is missing.
 for (const name of ['MONGO_URI', 'JWT_SECRET']) {
     if (!process.env[name]) {
@@ -165,7 +165,7 @@ app.post('/api/login', async (req, res) => {
         // Deactivated accounts cannot log in for now.
         // (=== false, so old documents without the isActive field still work)
         if (!user) {
-          return fail();
+            return fail();
         }
 
         const isMatch = await bcrypt.compare(password, user.passwordHash);
@@ -236,10 +236,10 @@ function activeMemberOnly(req, res, next) {
     }
     next();
 }
+
 // =====================================================================
 // MEMBER MANAGEMENT
 // =====================================================================
-
 
 // Gym Wrath is built for ONE specific gym, so the gym's name is not a setting. Opening and closing time and
 // grace days live in the single "gyms" document; a copy is kept in memory and refreshed after every save.
@@ -267,7 +267,7 @@ function membershipStatus(member) {
     if (daysSinceExpiry <= gymSettings.graceDays) {
         return { status: 'grace', graceDaysLeft: gymSettings.graceDays - daysSinceExpiry };
     }
-        return { status: 'deactivated', graceDaysLeft: null };
+    return { status: 'deactivated', graceDaysLeft: null };
 }
 
 // What the browser is allowed to see about a member (never passwordHash).
@@ -485,9 +485,8 @@ app.get('/api/me', authRequired, async (req, res) => {
         res.json(me);
     } catch (error) {
         console.error('Profile error:', error);
-        res.status(500).json({ message: 'Server error loading your profile.' });        
+        res.status(500).json({ message: 'Server error loading your profile.' });
     }
-
 });
 
 // =====================================================================
@@ -638,7 +637,7 @@ async function recordAttendance(member) {
     }
 
     const membership = membershipStatus(member);
-        if (membership.status === 'deactivated') {
+    if (membership.status === 'deactivated') {
         return { status: 403, body: { message: `${member.name}'s membership is deactivated. Please renew at the front desk.` } };
     }
 
@@ -1076,7 +1075,7 @@ app.put('/api/admin/password', authRequired, adminOnly, async (req, res) => {
 });
 
 // =====================================================================
-// MEMBER SIDE: the routine a member follows today
+// MEMBER SIDE: the routine a member follows today & whole week
 // =====================================================================
 // GET /api/member/routine/today
 // Read-only. Returns the logged-in person's OWN routine for today (the one the admin built for them).
@@ -1092,20 +1091,34 @@ app.get('/api/member/routine/today', authRequired, activeMemberOnly, async (req,
     }
 });
 
+// GET /api/member/routine
+// Read-only. The logged-in member's OWN whole week (7 days), built by the admin. Used by the calendar.
+app.get('/api/member/routine', authRequired, activeMemberOnly, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members only.' });
+        }
+        const days = await loadWeekPlan(req.user._id);
+        res.json({ days });
+    } catch (error) {
+        console.error('Member routine error:', error);
+        res.status(500).json({ message: 'Server error loading routine plan.' });
+    }
+});
 
-//SERVER: MEMBER ATTENDANCE ROUTE (History and yung HeatMap)
+// SERVER: MEMBER ATTENDANCE ROUTE (History and yung HeatMap)
 app.get('/api/me/attendance', authRequired, activeMemberOnly, async (req, res) => {
-    try{
-        if (req.user.role !== 'member'){
-            return res.status(403).json({ message: 'Members Only'});
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members Only' });
         }
         await closeStaleVisits({ includeToday: true, memberId: req.user._id });
 
         const today = todayManila();
 
-        //ACCEPS ONLY YUNG MGA INPUT OF MONTH LIKE THIS "2026-11"
+        // ACCEPTS ONLY YUNG MGA INPUT OF MONTH LIKE THIS "2026-11"
         const asked = req.query.month;
-         const month = typeof asked === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked)
+        const month = typeof asked === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked)
             ? asked
             : today.slice(0, 7);
 
@@ -1114,20 +1127,20 @@ app.get('/api/me/attendance', authRequired, activeMemberOnly, async (req, res) =
 
         const visits = await Attendance.find({
             memberId: req.user._id,
-            date: {$gte: monthStart, $lt: nextMonthStart}
-        }).sort({date: -1, timeIn: -1});
+            date: { $gte: monthStart, $lt: nextMonthStart }
+        }).sort({ date: -1, timeIn: -1 });
         // Visits per day for the last 90 days: this feeds the heat map.
 
-         const perDay = await Attendance.aggregate([
+        const perDay = await Attendance.aggregate([
             { $match: { memberId: req.user._id, date: { $gte: addDays(today, -89), $lte: today } } },
             { $group: { _id: '$date', count: { $sum: 1 } } }
         ]);
 
-        const todayVisit = await Attendance.findOne({ memberId: req.user._id, date: today}).sort({timeIn: -1});
-        const lastVisit = await  Attendance.findOne({memberId: req.user._id}).sort({timeIn: -1});
+        const todayVisit = await Attendance.findOne({ memberId: req.user._id, date: today }).sort({ timeIn: -1 });
+        const lastVisit = await Attendance.findOne({ memberId: req.user._id }).sort({ timeIn: -1 });
 
         res.json({
-            today, 
+            today,
             month,
             visits: visits.map(v => ({
                 id: v._id,
@@ -1136,15 +1149,16 @@ app.get('/api/me/attendance', authRequired, activeMemberOnly, async (req, res) =
                 timeOut: v.timeOut || null,
                 autoClosed: v.autoClosed === true
             })),
-             heatmap: Object.fromEntries(perDay.map(d => [d._id, d.count])),   // { "2026-11-28": 1, ... }
+            heatmap: Object.fromEntries(perDay.map(d => [d._id, d.count])),   // { "2026-11-28": 1, ... }
             todayVisit: todayVisit ? { timeIn: todayVisit.timeIn, timeOut: todayVisit.timeOut || null } : null,
             lastVisit: lastVisit ? { date: lastVisit.date, timeIn: lastVisit.timeIn } : null
         });
-    } catch(error){
+    } catch (error) {
         console.error('My Attendance Error:', error);
-        res.status(500).json({message: 'Server error loading your attendance.'});
+        res.status(500).json({ message: 'Server error loading your attendance.' });
     }
 });
+
 // SERVER: CLOSING REMINDER ROUTE (NOTIF PARA PAG MAG SASARA NA)
 app.get('/api/member/closing', authRequired, activeMemberOnly, (req, res) => {
     try {
@@ -1159,6 +1173,212 @@ app.get('/api/member/closing', authRequired, activeMemberOnly, (req, res) => {
         res.status(500).json({ message: 'Server error loading the closing time.' });
     }
 });
+
+// =====================================================================
+// CALORIES & BMI HELPERS + MEMBER-SCOPED ROUTES
+// =====================================================================
+function getBmiCategory(bmi) {
+    if (bmi < 18.5) return 'Under';
+    if (bmi < 25) return 'Normal';
+    if (bmi < 30) return 'Over';
+    return 'Obese';
+}
+
+function serializeFoodLog(doc) {
+    const servingsCount = Number(doc.servingsCount ?? 1);
+    const kcalPerServing = Number(doc.kcalPerServing ?? doc.calories ?? 0);
+    const totalKcal = Number.isFinite(Number(doc.totalKcal))
+        ? Number(doc.totalKcal)
+        : (Number.isFinite(Number(doc.calories)) ? Number(doc.calories) : Math.round(servingsCount * kcalPerServing));
+
+    return {
+        id: String(doc._id),
+        foodName: doc.foodName,
+        servingsCount,
+        servingLabel: doc.servingLabel || (servingsCount === 1 ? '1 serving' : `${servingsCount} servings`),
+        kcalPerServing,
+        totalKcal,
+        date: doc.date
+    };
+}
+
+function serializeBmiLog(doc) {
+    return {
+        id: String(doc._id),
+        date: doc.date,
+        height: Number(doc.heightCm ?? doc.height ?? 0),
+        weight: Number(doc.weightKg ?? doc.weight ?? 0),
+        bmi: Number(doc.bmi),
+        category: doc.category || getBmiCategory(Number(doc.bmi))
+    };
+}
+
+// ---------- CALORIES (MEMBER-SCOPED) ----------
+app.get('/api/me/calories/today', authRequired, activeMemberOnly, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members only.' });
+        }
+
+        const askedDate = typeof req.query.date === 'string' ? req.query.date.trim() : '';
+        const date = parseDateOnly(askedDate) ? askedDate : todayManila();
+
+        const logs = await FoodLog.find({
+            memberId: req.user._id,
+            date
+        }).sort({ createdAt: 1, _id: 1 });
+
+        const items = logs.map(serializeFoodLog);
+        const totalKcal = items.reduce((sum, item) => sum + item.totalKcal, 0);
+
+        res.json({ date, items, totalKcal });
+    } catch (error) {
+        console.error('Load today calories error:', error);
+        res.status(500).json({ message: 'Server error loading today\'s calories.' });
+    }
+});
+app.post('/api/me/calories', authRequired, activeMemberOnly, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members only.' });
+        }
+
+        const body = req.body || {};
+        const foodName = typeof body.foodName === 'string' ? body.foodName.trim() : '';
+        const servingsCount = Number(body.servingsCount ?? body.servings ?? 1);
+        const kcalPerServing = Number(body.kcalPerServing ?? body.kcal ?? body.calories ?? 0);
+        const rawDate = typeof body.date === 'string' ? body.date.trim() : '';
+        const date = parseDateOnly(rawDate) ? rawDate : todayManila();
+
+        if (!foodName || foodName.length > 100) {
+            return res.status(400).json({ message: 'Food name is required (max 100 characters).' });
+        }
+        if (!Number.isFinite(servingsCount) || servingsCount <= 0 || servingsCount > 100) {
+            return res.status(400).json({ message: 'Servings must be greater than 0.' });
+        }
+        if (!Number.isFinite(kcalPerServing) || kcalPerServing <= 0 || kcalPerServing > 20000) {
+            return res.status(400).json({ message: 'Calories per serving must be greater than 0.' });
+        }
+
+        const servingLabel = typeof body.servingLabel === 'string' && body.servingLabel.trim()
+            ? body.servingLabel.trim().slice(0, 30)
+            : (servingsCount === 1 ? '1 serving' : `${servingsCount} servings`);
+
+        const totalKcal = Math.round(servingsCount * kcalPerServing);
+
+        if (Food) {
+            await Food.updateOne(
+                { memberId: req.user._id, name: foodName },
+                { $set: { memberId: req.user._id, name: foodName, kcalPerServing, servingLabel } },
+                { upsert: true }
+            ).catch(() => {});
+        }
+
+        const created = await FoodLog.create({
+            memberId: req.user._id,
+            foodName,
+            calories: totalKcal,
+            servingsCount,
+            servingLabel,
+            kcalPerServing,
+            totalKcal,
+            date
+        });
+
+        res.status(201).json({ item: serializeFoodLog(created) });
+    } catch (error) {
+        console.error('Save food log error:', error);
+        res.status(500).json({ message: 'Server error saving food log.' });
+    }
+});
+
+app.delete('/api/me/calories/:id', authRequired, activeMemberOnly, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members only.' });
+        }
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid food log id.' });
+        }
+
+        const deleted = await FoodLog.findOneAndDelete({
+            _id: req.params.id,
+            memberId: req.user._id
+        });
+
+        if (!deleted) {
+            return res.status(404).json({ message: 'Food log not found.' });
+        }
+
+        res.json({ deletedId: String(deleted._id) });
+    } catch (error) {
+        console.error('Delete calorie log error:', error);
+        res.status(500).json({ message: 'Server error deleting food log.' });
+    }
+});
+
+// ---------- BMI (MEMBER-SCOPED) ----------
+app.get('/api/me/bmi', authRequired, activeMemberOnly, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members only.' });
+        }
+
+        const logs = await BmiLog.find({ memberId: req.user._id })
+            .sort({ date: -1, createdAt: -1, _id: -1 })
+            .limit(30);
+
+        res.json({ entries: logs.map(serializeBmiLog) });
+    } catch (error) {
+        console.error('Load BMI history error:', error);
+        res.status(500).json({ message: 'Server error loading BMI history.' });
+    }
+});
+
+app.post('/api/me/bmi', authRequired, activeMemberOnly, async (req, res) => {
+    try {
+        if (req.user.role !== 'member') {
+            return res.status(403).json({ message: 'Members only.' });
+        }
+
+        const body = req.body || {};
+        const heightCm = Number(body.heightCm ?? body.height);
+        const weightKg = Number(body.weightKg ?? body.weight);
+        const rawDate = typeof body.date === 'string' ? body.date.trim() : '';
+        const date = parseDateOnly(rawDate) ? rawDate : todayManila();
+
+        if (!Number.isFinite(heightCm) || heightCm < 30 || heightCm > 300) {
+            return res.status(400).json({ message: 'Height must be between 30 and 300 cm.' });
+        }
+        if (!Number.isFinite(weightKg) || weightKg < 1 || weightKg > 500) {
+            return res.status(400).json({ message: 'Weight must be between 1 and 500 kg.' });
+        }
+
+        const heightMeters = heightCm / 100;
+        const bmi = Number((weightKg / (heightMeters * heightMeters)).toFixed(1));
+        const category = getBmiCategory(bmi);
+
+        const created = await BmiLog.create({
+            memberId: req.user._id,
+            heightCm,
+            weightKg,
+            bmi,
+            category,
+            date
+        });
+
+        await Member.updateOne(
+            { _id: req.user._id },
+            { $set: { heightCm } }
+        ).catch(() => {});
+
+        res.status(201).json({ entry: serializeBmiLog(created) });
+    } catch (error) {
+        console.error('Save BMI error:', error);
+        res.status(500).json({ message: 'Server error saving BMI record.' });
+    }
+});
+
 // =====================================================================
 // START: connect to the database first, and only then start listening.
 // This stays at the very END, so every route above is registered first.
@@ -1194,20 +1414,3 @@ mongoose.connect(process.env.MONGO_URI)
         console.error('❌ Database connection error:', err.message);
         process.exit(1);
     });
-
-    // GET /api/member/routine
-// Read-only. The logged-in member's OWN whole week (7 days), built by the admin. Used by the calendar.
-// Buong 7-day routine plan ng naka-login na member (para sa Calendar sa users-planning.html)
-// Buong 7-day routine plan ng naka-login na member (para sa Calendar sa users-planning.html)
-app.get('/api/member/routine', authRequired, activeMemberOnly, async (req, res) => {
-    try {
-        if (req.user.role !== 'member') {
-            return res.status(403).json({ message: 'Members only.' });
-        }
-        const days = await loadWeekPlan(req.user._id);
-        res.json({ days });
-    } catch (error) {
-        console.error('Member routine error:', error);
-        res.status(500).json({ message: 'Server error loading routine plan.' });
-    }
-});

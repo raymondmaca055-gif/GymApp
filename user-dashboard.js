@@ -205,11 +205,26 @@
         });
     }
 
-    // Kunin ang total calories ngayong araw; awtomatikong 0 kapag bagong araw na
-    function syncCaloriesCard() {
+    async function syncCaloriesCard(memberId) {
         const today = getTodayKey();
+        const calKey = `${CALORIES_STORAGE_KEY}_${memberId || 'guest'}`;
+
         try {
-            const raw = localStorage.getItem(CALORIES_STORAGE_KEY);
+            const data = await apiFetch(`/api/me/calories/today?date=${encodeURIComponent(today)}`);
+            const items = Array.isArray(data?.items) ? data.items : [];
+            const totalKcal = Number.isFinite(Number(data?.totalKcal))
+                ? Number(data.totalKcal)
+                : items.reduce((sum, item) => sum + Number(item.totalKcal ?? item.calories ?? 0), 0);
+
+            localStorage.setItem(calKey, JSON.stringify({ date: today, items }));
+            setText('calories-value', totalKcal.toLocaleString());
+            return;
+        } catch {
+            // Fallback sa user-scoped cache
+        }
+
+        try {
+            const raw = localStorage.getItem(calKey);
             if (!raw) {
                 setText('calories-value', '0');
                 return;
@@ -219,23 +234,37 @@
                 setText('calories-value', '0');
                 return;
             }
-
             const totalKcal = parsed.items.reduce((sum, item) => {
                 const servings = Number(item.servingsCount ?? item.servings ?? 1);
                 const kcal = Number(item.kcalPerServing ?? item.calories ?? 0);
                 return sum + (Number.isFinite(servings) && Number.isFinite(kcal) ? servings * kcal : 0);
             }, 0);
-
             setText('calories-value', totalKcal.toLocaleString());
         } catch {
             setText('calories-value', '0');
         }
     }
 
-    // Kunin ang pinakabagong BMI result at category mula sa BMI tracker history
-    function syncBmiCard() {
+    async function syncBmiCard(memberId) {
+        const bmiKey = `${BMI_STORAGE_KEY}_${memberId || 'guest'}`;
+
         try {
-            const raw = localStorage.getItem(BMI_STORAGE_KEY);
+            const data = await apiFetch('/api/me/bmi');
+            const entries = Array.isArray(data?.entries) ? data.entries : [];
+            if (entries.length > 0) {
+                localStorage.setItem(bmiKey, JSON.stringify(entries));
+                const latest = entries[0];
+                const bmiNum = Number(latest.bmi);
+                setText('bmi-value', Number.isFinite(bmiNum) ? bmiNum.toFixed(1) : '—');
+                setText('bmi-behavior', latest.category || '');
+                return;
+            }
+        } catch {
+            // Fallback sa user-scoped cache
+        }
+
+        try {
+            const raw = localStorage.getItem(bmiKey);
             if (!raw) {
                 setText('bmi-value', '—');
                 setText('bmi-behavior', '');
@@ -247,7 +276,6 @@
                 setText('bmi-behavior', '');
                 return;
             }
-
             const latest = entries[0];
             const bmiNum = Number(latest.bmi);
             setText('bmi-value', Number.isFinite(bmiNum) ? bmiNum.toFixed(1) : '—');
@@ -302,8 +330,11 @@
             }
 
             showEmptyCards('No data yet');
-            syncCaloriesCard();
-            syncBmiCard();
+            const memberId = me.id || me._id;
+            await Promise.all([
+                syncCaloriesCard(memberId),
+                syncBmiCard(memberId)
+            ]);
             await loadAttendance();
             startAttendanceRefresh();
             await loadRoutine();

@@ -81,5 +81,17 @@ const Food = mongoose.model('Food', foodSchema);
 const Routine = mongoose.model('Routine', routineSchema);
 const Gym = mongoose.model('Gym', gymSchema);
 
+// 7. BMI LOGS COLLECTION ('bmilogs')
+const bmiLogSchema = new mongoose.Schema({
+    memberId: { type: mongoose.Schema.Types.ObjectId, ref: 'Member', required: true, index: true },
+    date: { type: String, required: true, index: true }, // "YYYY-MM-DD"
+    heightCm: { type: Number, required: true },
+    weightKg: { type: Number, required: true },
+    bmi: { type: Number, required: true },
+    category: { type: String, required: true } // Under, Normal, Over, Obese
+}, { timestamps: true });
+
+const BmiLog = mongoose.models.BmiLog || mongoose.model('BmiLog', bmiLogSchema);
+
 // Export all 6 models so script.js can use them
-module.exports = { Member, Attendance, FoodLog, Food, Routine, Gym };
+module.exports = { Member, Attendance, FoodLog, Food, Routine, Gym, BmiLog };
