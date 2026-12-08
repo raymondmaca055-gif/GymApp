@@ -1566,3 +1566,46 @@ img[src*="GymWrath"] {
 .qr-card.qr-expired .qr-code-img {
     opacity: 0.2;
 }
+
+/* =====================================================================
+  HEAT MAP
+   ===================================================================== */
+
+.heatmap {
+  --cell: 14px;                                   /* the size of one square */
+  display: grid;
+  grid-auto-flow: column;                         /* fill down a column first, then move right */
+  grid-template-rows: repeat(7, var(--cell));     /* 7 days per column */
+  grid-auto-columns: var(--cell);
+  gap: 3px;
+}
+
+/* A smaller version for the dashboard card: 8 weeks fit in half the screen */
+.heatmap--small {
+  --cell: 11px;
+  gap: 2px;
+}
+
+.heat-cell {
+  width: var(--cell, 12px);                       /* the legend squares have no --cell, so they use 12px */
+  height: var(--cell, 12px);
+  border-radius: 3px;
+}
+
+/* Brighter yellow = more time inside the gym.
+   Level 0 must stay visible against the card color, so check it on your phone. */
+.heat-0 { background: #3a3232; }                  /* no visit */
+.heat-1 { background: #6b6320; }                  /* under 45 minutes */
+.heat-2 { background: #9c9020; }                  /* 45 to 89 minutes */
+.heat-3 { background: #d4c61c; }                  /* 90 to 149 minutes */
+.heat-4 { background: #ffe600; }                  /* 150 minutes or more */
+
+.heat-future { visibility: hidden; }              /* days after today in the current week */
+
+/* The "Less ... More" legend (Attendance page) */
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
