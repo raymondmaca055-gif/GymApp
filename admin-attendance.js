@@ -9,8 +9,8 @@
         'attendance-search',
         'stat-visits', 'stat-inside', 'stat-auto',                 // the three cards
         'attendance-body',                                         // <tbody> of the table
-        'fix-dialog', 'fix-form', 'fix-member', 'fix-time',        // the small "Fix" form
-        'fix-reason', 'fix-message', 'fix-cancel'
+        'fix-dialog', 'fix-form', 'fix-member', 'fix-time-in', 'fix-time',   // the Edit form
+        'fix-note', 'fix-message', 'fix-cancel'
     ];
     const missing = needed.filter((id) => !$(id));
     if (missing.length > 0) {
@@ -23,6 +23,7 @@
     const nextBtn      = $('next-day');
     const dateLabel    = $('date-label');
     const searchInput  = $('attendance-search');
+    const searchBtn    = $('attendance-search-btn');   // optional: searches at once instead of waiting
     const filterSelect = $('attendance-filter');   // optional: values all / inside / auto / edited
     const note         = $('attendance-note');     // optional: a line for error messages
     const statVisits   = $('stat-visits');
@@ -33,8 +34,9 @@
     const fixDialog  = $('fix-dialog');
     const fixForm    = $('fix-form');
     const fixMember  = $('fix-member');
+    const fixTimeIn  = $('fix-time-in');
     const fixTime    = $('fix-time');
-    const fixReason  = $('fix-reason');
+    const fixNote    = $('fix-note');
     const fixMessage = $('fix-message');
     const fixCancel  = $('fix-cancel');
 
@@ -72,10 +74,10 @@
         return h > 0 ? h + 'h ' + m + 'm' : m + 'm';
     }
 
+    // The Note column: a status word (edited / auto-closed) followed by the admin's own note, if any.
     function noteFor(v) {
-        if (v.editedByAdmin) return 'edited by admin';
-        if (v.autoClosed) return 'auto-closed';
-        return '';
+        const status = v.editedByAdmin ? 'edited' : (v.autoClosed ? 'auto-closed' : '');
+        return [status, v.note].filter(Boolean).join(' · ');
     }
 
     function makeCell(text) {
@@ -114,13 +116,13 @@
             tr.append(makeCell(formatLength(v.minutes)));
 
             const noteCell = makeCell(noteFor(v));
-            if (v.editReason) noteCell.title = 'Reason: ' + v.editReason;              // hover to read why it was edited
+            if (v.note) noteCell.title = v.note;                                       // hover to read a long note
             tr.append(noteCell);
 
             const actionCell = document.createElement('td');
             const fixBtn = document.createElement('button');
             fixBtn.type = 'button';
-            fixBtn.textContent = 'Fix';
+            fixBtn.textContent = 'Edit';
             fixBtn.dataset.id = v.id;
             actionCell.append(fixBtn);
             tr.append(actionCell);
@@ -172,6 +174,7 @@
         searchTimer = setTimeout(loadAttendance, 300);
     });
     if (filterSelect) filterSelect.addEventListener('change', loadAttendance);
+    if (searchBtn) searchBtn.addEventListener('click', () => { clearTimeout(searchTimer); loadAttendance(); });
 
     // ---------- 5. The Fix form (a <dialog>: the browser handles the overlay and the Esc key) ----------
     // Event delegation: the Fix buttons are created later, so one listener on the table body hears them all.
@@ -183,9 +186,10 @@
         if (!visit) return;
 
         fixingId = visit.id;
-        fixMember.textContent = visit.name + ' · in at ' + formatTime(visit.timeIn);
-        fixTime.value = visit.timeOut ? timeInputValue(visit.timeOut) : '';
-        fixReason.value = '';
+        fixMember.textContent = visit.name + ' · ' + formatDay(currentDate);
+        fixTimeIn.value = timeInputValue(visit.timeIn);
+        fixTime.value = visit.timeOut ? timeInputValue(visit.timeOut) : '';   // empty = still inside
+        fixNote.value = visit.note || '';
         fixMessage.textContent = '';
         fixDialog.showModal();
     });
@@ -201,7 +205,7 @@
         try {
             await api('/api/admin/attendance/' + fixingId, {
                 method: 'PUT',
-                body: { timeOut: fixTime.value, reason: fixReason.value.trim() }
+                body: { timeIn: fixTimeIn.value, timeOut: fixTime.value, note: fixNote.value.trim() }
             });
             fixDialog.close();
             await loadAttendance();

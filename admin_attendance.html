@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -77,39 +78,49 @@
      <main class="attendance-board">
         <header>
             <h1>Attendance</h1>
+            <div class="date-nav">
+                <button type="button" id="prev-day" aria-label="Previous day">&lsaquo;</button>
+                <span id="date-label">Today</span>
+                <button type="button" id="next-day" aria-label="Next day">&rsaquo;</button>
+            </div>
         </header>
-    
-     <!-----Search bar-->
-     <section class="search-container">
-        <div class="search-bar">
-             <span class="material-symbols-rounded">Search</span>
-             <input type="text" id="add-member" placeholder="Search Member">
-        </div>
-        <button type="button" class="btn-member" id="add-member">Search Member</button>
-     </section>
 
-     <!----Inside, Visits and Expiring in 7 days Container-->
-     <section class="content">
-        <div class="visit-inside">
-            <span class="label">Visits</span>
-            <h2 class="value" id="visitTodayNumbers"> 00<!---number inside using database and js---> <h2>
-        </div>
+        <!-- Search + filter (filled by admin-attendance.js) -->
+        <section class="search-container">
+            <div class="search-bar">
+                <span class="material-symbols-rounded">Search</span>
+                <input type="text" id="attendance-search" placeholder="Search Member" autocomplete="off">
+            </div>
+            <select id="attendance-filter" aria-label="Filter visits">
+                <option value="all">All visits</option>
+                <option value="inside">Inside now</option>
+                <option value="auto">Auto-closed</option>
+                <option value="edited">Edited</option>
+            </select>
+            <button type="button" class="btn-member" id="attendance-search-btn">Search Member</button>
+        </section>
+        <p id="attendance-note" class="attendance-error" role="status"></p>
 
-        <div class="stat-inside">
-            <span class="label">Inside</span>
-            <h2 class="value" id="insideNowNumbers"> 01<!---number inside using database and js---> <h2>
-        </div>
+        <!-- The three cards always describe the whole day -->
+        <section class="content">
+            <div class="visit-inside">
+                <span class="label">Visits</span>
+                <h2 class="value" id="stat-visits">00</h2>
+            </div>
 
-        <div class="stat-closed">
-            <span class="label">Auto Closed</span>
-            <h2 class="value" id="autoClosed">02 <!---number inside using database and js---> <h2>
-        </div>
+            <div class="stat-inside">
+                <span class="label">Inside</span>
+                <h2 class="value" id="stat-inside">00</h2>
+            </div>
+
+            <div class="stat-closed">
+                <span class="label">Auto Closed</span>
+                <h2 class="value" id="stat-auto">00</h2>
+            </div>
         </section>
 
-          <section class="members-table">
-            <!---LEft Panel to-->
+        <section class="members-table">
             <div class="panel-inside">
-              
                 <table class="attendance-table">
                     <thead>
                         <tr>
@@ -118,33 +129,43 @@
                             <th>Time out</th>
                             <th>Length</th>
                             <th>Note</th>
-
+                            <th></th>
                         </tr>
                     </thead>
-                    
-                    <tbody id="members-attendance">
-                        <!---List will indicate using js and database--->
-                    
-                    <tr>
-                        <td>
-                        <span>Member Name</span>
-                        </td>
-                        <td> 6:02 PM</td>
-                        <td> still inside</td>
-                        <td> --</td>
-                        <td><span class="active">auto-closed</span></td>
-                       
-                        </tr>
+                    <tbody id="attendance-body">
+                        <!-- rows are built by admin-attendance.js -->
                     </tbody>
                 </table>
-
-                
             </div>
         </section>
+     </main>
 
+    <!-- Edit a visit: time in, time out and a note -->
+    <dialog id="fix-dialog" class="edit-dialog">
+        <form id="fix-form">
+            <h3>Edit visit</h3>
+            <p id="fix-member" class="edit-member"></p>
+
+            <label for="fix-time-in">Time in</label>
+            <input type="time" id="fix-time-in" required>
+
+            <label for="fix-time">Time out</label>
+            <input type="time" id="fix-time">
+            <p class="edit-hint">Leave time out empty if the member is still inside.</p>
+
+            <label for="fix-note">Note</label>
+            <textarea id="fix-note" rows="3" maxlength="200" placeholder="Required when you change a time"></textarea>
+
+            <p id="fix-message" class="form-message" role="status"></p>
+            <div class="dialog-actions">
+                <button type="button" id="fix-cancel" class="edit-cancel">Cancel</button>
+                <button type="submit" class="edit-save">Save</button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="script.js" defer></script>
     <script src="auth.js" defer></script>
     <script src="admin-attendance.js" defer></script>
-    
 </body>
+</html>

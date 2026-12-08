@@ -24,7 +24,8 @@ const attendanceSchema = new mongoose.Schema({
     timeOut: { type: Date },
     autoClosed: { type: Boolean, default: false },       // closed by the system at closing time
     editedByAdmin: { type: Boolean, default: false },    // an admin corrected it
-    editReason: { type: String, default: '' },
+    editReason: { type: String, default: '' },           // older field: the note below is used now
+    note: { type: String, default: '' },                 // free text the admin can add to any visit
     editedAt: { type: Date }
 });
 

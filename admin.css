@@ -1357,3 +1357,108 @@ body.user-dashboard  { --role-accent: #4ade80; }
 .member-prompt { margin: 0; color: var(--muted-light); font-size: 0.9rem; }
 .member-prompt[hidden],
 .routine-panel[hidden] { display: none; }
+
+
+/* ---------- ATTENDANCE PAGE: day arrows, filter, edit dialog ---------- */
+.attendance-board header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.date-nav { display: flex; align-items: center; gap: 10px; margin: 18px 0 22px; }
+.date-nav button {
+  width: 40px;
+  height: 34px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--btn-gray);
+  color: var(--yellow);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.date-nav button:disabled { opacity: 0.4; cursor: default; }
+.date-nav span { min-width: 130px; text-align: center; color: var(--yellow); font-size: 1.1rem; }
+
+.attendance-board #attendance-filter {
+  flex: none;
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-field);
+  background: var(--field-bg);
+  color: #2b2b2b;
+  font-family: var(--font);
+  font-size: 1rem;
+}
+.attendance-error { margin: -8px 0 12px; color: #ff7b7b; font-size: 0.85rem; }
+.attendance-error:empty { display: none; }
+
+/* six columns now: Member / Time In / Time out / Length / Note / Edit */
+.attendance-board .attendance-table th:nth-child(1),
+.attendance-board .attendance-table td:nth-child(1) { width: 20%; }
+.attendance-board .attendance-table th:nth-child(2),
+.attendance-board .attendance-table td:nth-child(2) { width: 13%; }
+.attendance-board .attendance-table th:nth-child(3),
+.attendance-board .attendance-table td:nth-child(3) { width: 15%; }
+.attendance-board .attendance-table th:nth-child(4),
+.attendance-board .attendance-table td:nth-child(4) { width: 11%; }
+.attendance-board .attendance-table th:nth-child(5),
+.attendance-board .attendance-table td:nth-child(5) { width: 31%; }
+.attendance-board .attendance-table th:nth-child(6),
+.attendance-board .attendance-table td:nth-child(6) { width: 10%; }
+.attendance-board .attendance-table td:nth-child(5) { white-space: normal; overflow-wrap: anywhere; padding-right: 12px; }
+.attendance-board .attendance-table td button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--pink);
+  font: inherit;
+  cursor: pointer;
+}
+.attendance-board .attendance-table td button:hover { color: var(--yellow); text-decoration: underline; }
+
+.edit-dialog {
+  width: min(420px, 92vw);
+  padding: 22px 24px;
+  border: none;
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--pink);
+  font-family: var(--font);
+}
+.edit-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.edit-dialog h3 { margin: 0 0 4px; color: var(--yellow); font-size: 1.4rem; font-weight: 500; }
+.edit-dialog .edit-member { margin: 0 0 14px; color: var(--muted-light); }
+.edit-dialog label { display: block; margin: 12px 0 4px; font-size: 0.9rem; }
+.edit-dialog input,
+.edit-dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-field);
+  background: var(--field-bg);
+  color: #2b2b2b;
+  font-family: var(--font);
+  font-size: 1rem;
+}
+.edit-dialog textarea { resize: vertical; }
+.edit-dialog input:focus,
+.edit-dialog textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--yellow); }
+.edit-dialog .edit-hint { margin: 4px 0 0; color: var(--muted-light); font-size: 0.75rem; }
+.edit-dialog .form-message { min-height: 1.2em; margin: 12px 0 0; color: #7fdc8c; font-size: 0.85rem; }
+.edit-dialog .form-message.error { color: #ff7b7b; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.edit-dialog .dialog-actions button {
+  padding: 9px 22px;
+  border: none;
+  border-radius: var(--radius-btn);
+  font-family: var(--font);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.edit-dialog .edit-save { background: var(--yellow); color: #000; }
+.edit-dialog .edit-save:disabled { opacity: 0.5; cursor: wait; }
+.edit-dialog .edit-cancel { background: var(--btn-gray); color: var(--yellow); }

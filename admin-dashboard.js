@@ -35,15 +35,7 @@ function renderExpiring(list) {
 
     for (const member of list) {
         const li = document.createElement('li');
-        li.textContent = member.name + ' · ' + formatDate(member.expiry) + ' ';
-
-        const renewBtn = document.createElement('button');
-        renewBtn.type = 'button';
-        renewBtn.className = 'btn-renew';
-        renewBtn.textContent = 'Renew';
-        renewBtn.dataset.id = member.id;              // the Renew feature will read this id later
-
-        li.append(renewBtn);
+        li.textContent = member.name + ' · ' + formatDate(member.expiry);
         expiringListEl.append(li);
     }
 }
@@ -95,95 +87,4 @@ async function loadDashboard() {
 }
 
 loadDashboard();                      // once when the page opens
-setInterval(loadDashboard, 30000);    // then again every 30 seconds, so the numbers stay fresh
-
-
-// 6. Live member search: the box at the top of the page.
-//    No button and no Enter key needed: 300 ms after the admin stops typing, the matching members
-//    appear under the box. Clicking one opens the Members page already filtered to that member.
-//    Wrapped in (() => { ... })() so the names below stay private (same reason as in admin-members.js).
-(() => {
-    const searchInputEl   = document.getElementById('search-member');
-    const searchResultsEl = document.getElementById('search-results');
-    if (!searchInputEl || !searchResultsEl) {
-        console.error('admin-dashboard.js: the search box needs id="search-member" and a <ul id="search-results"> in admindashboard.html');
-        return;
-    }
-
-    const MAX_SHOWN = 6;
-    const STATUS_LABELS = { active: 'Active', grace: 'Grace period', expired: 'Expired', deactivated: 'Deactivated' };
-
-    let searchTimer;
-    let latestSearch = 0;   // every search gets a number; a slow OLD answer is ignored once a newer search exists
-
-    function hideResults() {
-        latestSearch++;                       // also cancels a search that is still waiting for the server
-        searchResultsEl.hidden = true;
-        searchResultsEl.replaceChildren();
-    }
-
-    function showMessage(text) {
-        const li = document.createElement('li');
-        li.className = 'search-empty';
-        li.textContent = text;
-        searchResultsEl.replaceChildren(li);
-        searchResultsEl.hidden = false;
-    }
-
-    function showResults(members, text) {
-        if (members.length === 0) return showMessage('No members found.');
-
-        const items = members.slice(0, MAX_SHOWN).map((m) => {
-            const name = document.createElement('strong');
-            name.textContent = m.name;                                   // textContent, never innerHTML
-            const detail = document.createElement('small');
-            detail.textContent = m.email + ' · ' + (STATUS_LABELS[m.status] || m.status);
-
-            const link = document.createElement('a');
-            link.href = 'admin_member.html?search=' + encodeURIComponent(m.email);   // an email is unique
-            link.append(name, detail);
-
-            const li = document.createElement('li');
-            li.append(link);
-            return li;
-        });
-
-        if (members.length > MAX_SHOWN) {
-            const more = document.createElement('a');
-            more.href = 'admin_member.html?search=' + encodeURIComponent(text);
-            more.textContent = 'See all ' + members.length + ' results';
-            const li = document.createElement('li');
-            li.append(more);
-            items.push(li);
-        }
-
-        searchResultsEl.replaceChildren(...items);
-        searchResultsEl.hidden = false;
-    }
-
-    async function runSearch() {
-        const text = searchInputEl.value.trim();
-        if (!text) return hideResults();
-
-        const mine = ++latestSearch;
-        try {
-            const data = await api('/api/admin/members?' + new URLSearchParams({ search: text }));
-            if (mine !== latestSearch) return;                           // a newer search started meanwhile
-            showResults(data.members, text);
-        } catch (error) {
-            if (mine !== latestSearch) return;
-            showMessage(error.message);
-        }
-    }
-
-    searchInputEl.addEventListener('input', () => {
-        clearTimeout(searchTimer);
-        if (!searchInputEl.value.trim()) return hideResults();           // emptied the box: close the list
-        searchTimer = setTimeout(runSearch, 300);                        // wait until the admin stops typing
-    });
-    searchInputEl.addEventListener('focus', () => { if (searchInputEl.value.trim()) runSearch(); });
-    searchInputEl.addEventListener('keydown', (event) => { if (event.key === 'Escape') hideResults(); });
-    document.addEventListener('click', (event) => {                      // clicking anywhere else closes the list
-        if (!event.target.closest('.search-bar')) hideResults();
-    });
-})();
+setInterval(loadDashboard, 10000);    // then again every 10 seconds, so the numbers stay fresh

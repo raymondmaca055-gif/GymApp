@@ -54,10 +54,23 @@
         });
     }
 
+    // The server's "status" puts two different situations under 'deactivated':
+    //   1. the admin turned the account off (isActive is false)
+    //   2. the membership ran out AND the grace period is over
+    // The member side relies on that, so the server stays as it is. On this page they must look different,
+    // because only the first one is "Deactivated" (and the Activate button fixes it). A membership that ran
+    // out is "Expired", and the fix for it is Renew.
+    function displayStatus(m) {
+        if (!m.isActive) return 'deactivated';
+        if (m.status === 'deactivated') return 'expired';
+        return m.status;                       // 'active' or 'grace'
+    }
+
     function statusText(m) {
-        if (m.status === 'active') return 'Active';
-        if (m.status === 'grace') return 'Grace · ' + m.graceDaysLeft + (m.graceDaysLeft === 1 ? ' day left' : ' days left');
-        if (m.status === 'expired') return 'Expired';
+        const shown = displayStatus(m);
+        if (shown === 'active') return 'Active';
+        if (shown === 'grace') return 'Grace · ' + m.graceDaysLeft + (m.graceDaysLeft === 1 ? ' day left' : ' days left');
+        if (shown === 'expired') return 'Expired';
         return 'Deactivated';
     }
 
@@ -108,14 +121,15 @@
 
             const statusCell = document.createElement('td');
             const badge = document.createElement('span');
-            badge.className = 'status status-' + m.status;    // status-active, status-grace, status-expired, status-deactivated
+            badge.className = 'status status-' + displayStatus(m);    // status-active, status-grace, status-expired, status-deactivated
             badge.textContent = statusText(m);
             statusCell.append(badge);
             tr.append(statusCell);
 
             const actionsCell = document.createElement('td');
             actionsCell.append(makeButton('Edit', 'edit', m.id));
-            if (m.status !== 'deactivated') actionsCell.append(makeButton('Renew', 'renew', m.id));
+            // Renew is for any membership that is still on or has run out; a deactivated account is activated first.
+            if (displayStatus(m) !== 'deactivated') actionsCell.append(makeButton('Renew', 'renew', m.id));
             actionsCell.append(makeButton(m.isActive ? 'Deactivate' : 'Activate', 'toggle', m.id));
             tr.append(actionsCell);
 
@@ -249,11 +263,12 @@
                 const turnOn = !member.isActive;
                 if (!confirm((turnOn ? 'Activate ' : 'Deactivate ') + member.name + '?')) return;
 
-                await api('/api/admin/members/' + member.id + '/active', {
+                const data = await api('/api/admin/members/' + member.id + '/active', {
                     method: 'PUT',
                     body: { isActive: turnOn }
                 });
                 await loadMembers();
+                listNote.textContent = data.message + ' Now: ' + statusText(data.member);   // so the click always shows a result
             }
         } catch (error) {
             listNote.textContent = error.message;

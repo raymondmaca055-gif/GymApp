@@ -779,7 +779,7 @@ app.get('/api/admin/attendance', authRequired, adminOnly, async (req, res) => {
                 minutes: v.timeOut ? Math.max(0, Math.round((v.timeOut - v.timeIn) / 60000)) : null,
                 autoClosed: v.autoClosed === true,
                 editedByAdmin: v.editedByAdmin === true,
-                editReason: v.editReason || ''
+                note: v.note || v.editReason || ''     // old records keep their reason as the note
             }))
         });
     } catch (error) {
@@ -788,9 +788,15 @@ app.get('/api/admin/attendance', authRequired, adminOnly, async (req, res) => {
     }
 });
 
-// ---------- ATTENDANCE: fix or close a record ----------
-// Body: { timeOut: "17:30", reason: "Forgot to scan out" }  (time in Philippine time)
-// Works for an open visit (closes it) and for a finished one (corrects it).
+// ---------- ATTENDANCE: edit a record (time in, time out, note) ----------
+// Body (every field is optional; times are Philippine time "HH:mm"):
+//   { timeIn: "09:05", timeOut: "17:30", note: "Forgot to scan out" }
+// - Changing a time needs a note, so every correction can be explained later.
+// - A note alone can be saved without touching the times.
+// - An empty time, or the same time as before, means "leave it as it is".
+// Works for an open visit (a time out closes it) and for a finished one (corrects it).
+const ATTENDANCE_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 app.put('/api/admin/attendance/:id', authRequired, adminOnly, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid record id.' });
@@ -798,30 +804,63 @@ app.put('/api/admin/attendance/:id', authRequired, adminOnly, async (req, res) =
         const record = await Attendance.findById(req.params.id);
         if (!record) return res.status(404).json({ message: 'Record not found.' });
 
-        const { timeOut, reason } = req.body || {};
+        const body = req.body || {};
+        const now = new Date();
+        const sameMinute = (a, b) => Math.floor(a.getTime() / 60000) === Math.floor(b.getTime() / 60000);
 
-        if (typeof timeOut !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOut)) {
-            return res.status(400).json({ message: 'Enter a valid time out.' });
+        // Turns "HH:mm" into a real moment on THE VISIT'S OWN DATE (+08:00 is Philippine time).
+        // undefined = the box was left empty, null = the text is not a valid time.
+        function momentFrom(value) {
+            if (value === undefined || value === null || value === '') return undefined;
+            if (typeof value !== 'string' || !ATTENDANCE_TIME.test(value)) return null;
+            return new Date(record.date + 'T' + value + ':00+08:00');
         }
-        const cleanReason = typeof reason === 'string' ? reason.trim() : '';
-        if (!cleanReason) return res.status(400).json({ message: 'A reason is required.' });
-        if (cleanReason.length > 200) return res.status(400).json({ message: 'Reason is too long (200 characters max).' });
 
-        // The visit's own date + the typed time = the new moment (+08:00 is Philippine time).
-        const newTimeOut = new Date(record.date + 'T' + timeOut + ':00+08:00');
-        if (newTimeOut <= record.timeIn) return res.status(400).json({ message: 'Time out must be after time in.' });
-        if (newTimeOut > new Date()) return res.status(400).json({ message: 'Time out cannot be in the future.' });
+        const typedIn = momentFrom(body.timeIn);
+        const typedOut = momentFrom(body.timeOut);
+        if (typedIn === null) return res.status(400).json({ message: 'Enter a valid time in.' });
+        if (typedOut === null) return res.status(400).json({ message: 'Enter a valid time out.' });
 
-        record.timeOut = newTimeOut;
-        record.autoClosed = false;            // an admin has now checked this record
-        record.editedByAdmin = true;
-        record.editReason = cleanReason;      // kept, so the change can always be explained
-        record.editedAt = new Date();
+        // "Changed" means typed AND different from what is saved. Compared to the minute, because the form
+        // has no seconds: an untouched box must not count as an edit.
+        const timeInChanged = typedIn !== undefined && !sameMinute(typedIn, record.timeIn);
+        const timeOutChanged = typedOut !== undefined && !(record.timeOut && sameMinute(typedOut, record.timeOut));
+        const timesChanged = timeInChanged || timeOutChanged;
+
+        const oldNote = record.note || record.editReason || '';
+        let note = oldNote;
+        if (body.note !== undefined) {
+            if (typeof body.note !== 'string') return res.status(400).json({ message: 'Invalid note.' });
+            note = body.note.trim();
+            if (note.length > 200) return res.status(400).json({ message: 'Note is too long (200 characters max).' });
+        }
+
+        if (!timesChanged && note === oldNote) return res.status(400).json({ message: 'No changes to save.' });
+        if (timesChanged && !note) return res.status(400).json({ message: 'Add a note explaining the change.' });
+
+        if (timesChanged) {
+            const finalIn = timeInChanged ? typedIn : record.timeIn;
+            const finalOut = timeOutChanged ? typedOut : record.timeOut;
+
+            if (finalIn > now) return res.status(400).json({ message: 'Time in cannot be in the future.' });
+            if (finalOut && finalOut > now) return res.status(400).json({ message: 'Time out cannot be in the future.' });
+            if (finalOut && finalOut <= finalIn) return res.status(400).json({ message: 'Time out must be after time in.' });
+
+            if (timeInChanged) record.timeIn = finalIn;
+            if (timeOutChanged) {
+                record.timeOut = finalOut;
+                record.autoClosed = false;       // an admin has now checked how this visit ended
+            }
+            record.editedByAdmin = true;
+            record.editedAt = now;
+        }
+
+        record.note = note;                      // a note alone is saved without marking the visit as "edited"
         await record.save();
 
         res.json({ message: 'Record updated.' });
     } catch (error) {
-        console.error('Attendance fix error:', error);
+        console.error('Attendance edit error:', error);
         res.status(500).json({ message: 'Server error updating the record.' });
     }
 });

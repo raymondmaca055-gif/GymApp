@@ -82,16 +82,6 @@
             <h1>Dashboard</h1>
         </header>
     
-     <!-----Search bar-->
-     <section class="search-container">
-        <div class="search-bar">
-             <span class="material-symbols-rounded">Search</span>
-             <input type="text" id="search-member" placeholder="Search Member" autocomplete="off">
-             <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <button type="button" class="btn-member" id="add-member">+ Add Member</button>
-     </section>
-
      <!----Inside, Visits and Expiring in 7 days Container-->
      <section class="content">
         <div class="stats-inside">
@@ -117,11 +107,9 @@
             <div class="panel-inside">
                 <h3>Expiring Soon</h3>
                 <ul class="expiring-list" id="expiringList">
-                    <!------List will indicate using js and database-->
-                    <h3 class="value" id="expiringMemberNumbers">Member Name <!---number inside using database and js---> </h3>
-                    <button type="renew" class="btn-renew" id="renew-member">Renew</button>
+                    <!-- rows are built by admin-dashboard.js -->
                 </ul>
-                    <p class="note">Renew extends the expiry date. Grace period: 3 days.</p>
+                    <p class="note">Memberships ending within 7 days. Renew them on the Members page.</p>
             </div>
 
             <!---Right Panel to-->
