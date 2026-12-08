@@ -1571,41 +1571,42 @@ img[src*="GymWrath"] {
   HEAT MAP
    ===================================================================== */
 
-.heatmap {
-  --cell: 14px;                                   /* the size of one square */
-  display: grid;
-  grid-auto-flow: column;                         /* fill down a column first, then move right */
-  grid-template-rows: repeat(7, var(--cell));     /* 7 days per column */
-  grid-auto-columns: var(--cell);
-  gap: 3px;
+
+.week-chart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    align-items: end;
+    height: auto;
 }
 
-/* A smaller version for the dashboard card: 8 weeks fit in half the screen */
-.heatmap--small {
-  --cell: 11px;
-  gap: 2px;
+.week-chart .heat-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.08);        /* no visit */
+    color: rgba(255, 255, 255, 0.45);
 }
 
-.heat-cell {
-  width: var(--cell, 12px);                       /* the legend squares have no --cell, so they use 12px */
-  height: var(--cell, 12px);
-  border-radius: 3px;
+.week-chart .heat-cell[data-level="1"] {           /* 1 visit */
+    background: #b9a81f;
+    color: #2a2222;
 }
 
-/* Brighter yellow = more time inside the gym.
-   Level 0 must stay visible against the card color, so check it on your phone. */
-.heat-0 { background: #3a3232; }                  /* no visit */
-.heat-1 { background: #6b6320; }                  /* under 45 minutes */
-.heat-2 { background: #9c9020; }                  /* 45 to 89 minutes */
-.heat-3 { background: #d4c61c; }                  /* 90 to 149 minutes */
-.heat-4 { background: #ffe600; }                  /* 150 minutes or more */
+.week-chart .heat-cell[data-level="2"] {           /* 2 or more visits */
+    background: #ffee33;
+    color: #2a2222;
+}
 
-.heat-future { visibility: hidden; }              /* days after today in the current week */
+.week-chart .heat-cell.today {
+    outline: 2px solid #ffffff;
+    outline-offset: 1px;
+}
 
-/* The "Less ... More" legend (Attendance page) */
-.heatmap-legend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
+.week-chart .heat-cell.future {
+    opacity: 0.35;
 }

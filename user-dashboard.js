@@ -5,6 +5,10 @@
     const CALORIES_STORAGE_KEY = 'gymwrath_calories_log_v1';
     const BMI_STORAGE_KEY = 'gymwrath_bmi_history_v1';
 
+    // How often the dashboard asks the server for new attendance data (milliseconds).
+    // The server cannot push updates, so the page checks again and again.
+    const ATTENDANCE_REFRESH_MS = 15000;
+
     function el(id) {
         return document.getElementById(id);
     }
@@ -108,6 +112,99 @@
         }
     }
 
+    // =====================================================
+    // TIME IN CARD + THIS WEEK HEAT MAP (real data from /api/me/attendance)
+    // =====================================================
+
+    // An ISO moment from the server -> "6:30 PM" in Philippine time (same clock the gym uses)
+    function formatClock(iso) {
+        if (!iso) return '';
+        return new Date(iso).toLocaleTimeString('en-US', {
+            hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila'
+        });
+    }
+
+    // The 7 dates (Monday to Sunday) of the week that contains `todayText` ("YYYY-MM-DD").
+    // Built from the server's own "today", so the browser's time zone cannot shift the week.
+    function weekDatesOf(todayText) {
+        const [y, m, d] = todayText.split('-').map(Number);
+        const mondayOffset = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;   // Monday = 0
+        const dates = [];
+        for (let i = 0; i < 7; i++) {
+            dates.push(new Date(Date.UTC(y, m - 1, d - mondayOffset + i)).toISOString().slice(0, 10));
+        }
+        return dates;
+    }
+
+    // TIME IN card: three states.
+    //   no visit today          -> "—" and the last visit (if any)
+    //   timed in, not out yet   -> the time in + "Still inside"
+    //   timed in and out        -> the time in + "Timed out at ..."
+    function renderTimeCard(data) {
+        const visit = data.todayVisit;
+
+        if (!visit) {
+            setText('TimeIn', '—');
+            setText('inside', data.lastVisit
+                ? 'No visit today. Last visit: ' + formatDate(data.lastVisit.date)
+                : 'No data yet');
+            return;
+        }
+
+        setText('TimeIn', formatClock(visit.timeIn));
+        setText('inside', visit.timeOut
+            ? 'Timed out at ' + formatClock(visit.timeOut)
+            : 'Still inside');
+    }
+
+    // THIS WEEK card: one box per day (Mon to Sun). A day with visits is lit up.
+    // The look comes from the .heat-cell rules in users.css (data-level 0, 1, 2).
+    function renderWeekHeatmap(data) {
+        const chart = el('weekly-chart');
+        if (!chart) return;
+
+        const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+        const dates = weekDatesOf(data.today);
+        let total = 0;
+
+        chart.replaceChildren();
+        dates.forEach((date, i) => {
+            const isFuture = date > data.today;
+            const count = isFuture ? 0 : (data.heatmap[date] || 0);
+            total += count;
+
+            const cell = document.createElement('span');
+            cell.className = 'heat-cell';
+            cell.dataset.level = String(Math.min(count, 2));
+            if (date === data.today) cell.classList.add('today');
+            if (isFuture) cell.classList.add('future');
+            cell.textContent = labels[i];
+            cell.title = formatDate(date) + ': ' + count + (count === 1 ? ' visit' : ' visits');
+            chart.appendChild(cell);
+        });
+
+        setText('weekly-visits', total + (total === 1 ? ' visit' : ' visits'));
+    }
+
+    // Called once at start, then again every few seconds and whenever the member comes back to the tab.
+    // A failed refresh is only logged: the cards keep showing the last good data instead of flashing errors.
+    async function loadAttendance() {
+        try {
+            const data = await apiFetch('/api/me/attendance');
+            renderTimeCard(data);
+            renderWeekHeatmap(data);
+        } catch (err) {
+            console.warn('Attendance refresh failed:', err.message);
+        }
+    }
+
+    function startAttendanceRefresh() {
+        setInterval(loadAttendance, ATTENDANCE_REFRESH_MS);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') loadAttendance();
+        });
+    }
+
     // Kunin ang total calories ngayong araw; awtomatikong 0 kapag bagong araw na
     function syncCaloriesCard() {
         const today = getTodayKey();
@@ -170,8 +267,8 @@
         setText('bmi-behavior', '');
         setText('calories-value', '—');
 
-        const bar = document.querySelector('#weekly-chart .bar');
-        if (bar) bar.style.setProperty('--bar-value', '0%');
+        const chart = el('weekly-chart');
+        if (chart) chart.replaceChildren();     // removes the sample bar from the HTML
     }
 
     // FUNCTION FOR DEACTIVATED NA ACCOUNTS LIKE LOCKED ALL NG FEATURES ONLY HOME AND PROFILE LANG USABLE
@@ -207,6 +304,8 @@
             showEmptyCards('No data yet');
             syncCaloriesCard();
             syncBmiCard();
+            await loadAttendance();
+            startAttendanceRefresh();
             await loadRoutine();
         } catch (err) {
             const notice = el('status-notice');
