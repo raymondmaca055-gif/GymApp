@@ -7,9 +7,9 @@ const jwt = require('jsonwebtoken');
 const QRCode = require('qrcode');
 const crypto = require('crypto');
 
-// CHANGED: Routine added (the routine plan routes need it)
-const { Member, Attendance, Gym, Routine } = require('./models');
 
+// CHANGED: Routine, FoodLog, Food, and BmiLog added
+const { Member, Attendance, Gym, Routine, FoodLog, Food, BmiLog } = require('./models');
 // Stop right away if a needed secret is missing.
 for (const name of ['MONGO_URI', 'JWT_SECRET']) {
     if (!process.env[name]) {

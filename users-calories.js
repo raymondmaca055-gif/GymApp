@@ -9,9 +9,12 @@
     const listEl = document.getElementById('logged-food-list');
     const messageEl = document.getElementById('food-message');
 
-    const STORAGE_KEY = 'gymwrath_calories_log_v1';
+    let currentMemberId = 'guest';
 
-    // Kunin ang kasalukuyang local date (YYYY-MM-DD) para mag-reset kapag nagpalit ng araw
+    function getStorageKey(memberId = currentMemberId) {
+        return `gymwrath_calories_log_v1_${memberId || 'guest'}`;
+    }
+
     function getTodayKey() {
         const now = new Date();
         const y = now.getFullYear();
@@ -20,30 +23,27 @@
         return `${y}-${m}-${d}`;
     }
 
-    // Kunin ang numeric multiplier mula sa input na gaya ng "2" o "2 servings"
     function parseServingsCount(rawValue) {
         const match = String(rawValue || '').match(/[\d.]+/);
         const num = match ? parseFloat(match[0]) : NaN;
         return Number.isFinite(num) && num > 0 ? num : NaN;
     }
 
-    // Ayusin ang label ng serving para malinis basahin (hal. "2 servings")
     function formatServingText(rawValue, count) {
         const trimmed = String(rawValue || '').trim();
         if (/serving/i.test(trimmed)) return trimmed;
         return count === 1 ? '1 serving' : `${count} servings`;
     }
 
-    // I-load ang entries ngayong araw; automatic reset kapag bagong araw na
-    function loadTodayItems() {
+    function loadCachedTodayItems() {
         const today = getTodayKey();
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
+            const raw = localStorage.getItem(getStorageKey());
             if (!raw) return [];
             const parsed = JSON.parse(raw);
 
             if (parsed.date !== today) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: today, items: [] }));
+                localStorage.setItem(getStorageKey(), JSON.stringify({ date: today, items: [] }));
                 return [];
             }
 
@@ -53,21 +53,24 @@
         }
     }
 
-    // I-save ang entries kasama ang petsa ngayon
-    function saveTodayItems(items) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    function saveCachedTodayItems(items) {
+        localStorage.setItem(getStorageKey(), JSON.stringify({
             date: getTodayKey(),
             items
         }));
     }
 
-    // I-render ang listahan at i-compute ang total calories para sa Today
     function render(items) {
         let totalKcal = 0;
         if (listEl) listEl.innerHTML = '';
 
         items.forEach((item) => {
-            const lineKcal = Number(item.servingsCount) * Number(item.kcalPerServing);
+            const servingsCount = Number(item.servingsCount ?? 1);
+            const kcalPerServing = Number(item.kcalPerServing ?? item.calories ?? 0);
+            const lineKcal = Number.isFinite(Number(item.totalKcal))
+                ? Number(item.totalKcal)
+                : servingsCount * kcalPerServing;
+
             totalKcal += lineKcal;
 
             if (!listEl) return;
@@ -81,7 +84,7 @@
 
             const servingSpan = document.createElement('span');
             servingSpan.className = 'logged-food-info';
-            servingSpan.textContent = item.servingLabel;
+            servingSpan.textContent = item.servingLabel || formatServingText('', servingsCount);
 
             const rightSpan = document.createElement('span');
             rightSpan.className = 'logged-food-right';
@@ -95,11 +98,20 @@
             removeBtn.className = 'material-symbols-rounded remove-button';
             removeBtn.setAttribute('aria-label', `Remove ${item.foodName}`);
             removeBtn.textContent = 'remove';
-            removeBtn.addEventListener('click', () => {
-                const updated = loadTodayItems().filter((entry) => entry.id !== item.id);
-                saveTodayItems(updated);
-                render(updated);
+            removeBtn.addEventListener('click', async () => {
                 if (messageEl) messageEl.textContent = '';
+                try {
+                    if (typeof apiFetch === 'function' && item.id) {
+                        await apiFetch(`/api/me/calories/${encodeURIComponent(item.id)}`, {
+                            method: 'DELETE'
+                        });
+                    }
+                    const updated = loadCachedTodayItems().filter((entry) => entry.id !== item.id);
+                    saveCachedTodayItems(updated);
+                    render(updated);
+                } catch (err) {
+                    if (messageEl) messageEl.textContent = err.message || 'Hindi mabura ang food log.';
+                }
             });
 
             rightSpan.append(kcalSpan, removeBtn);
@@ -112,8 +124,33 @@
         }
     }
 
-    // Kapag nag-submit ng food sa form
-    formEl?.addEventListener('submit', (e) => {
+    async function init() {
+        try {
+            if (typeof apiFetch === 'function') {
+                const me = await apiFetch('/api/me');
+                if (me && me.status === 'deactivated') {
+                    window.location.href = 'users-profile.html';
+                    return;
+                }
+                if (me && me.id) {
+                    currentMemberId = String(me.id);
+                }
+
+                const today = getTodayKey();
+                const data = await apiFetch(`/api/me/calories/today?date=${encodeURIComponent(today)}`);
+                const serverItems = Array.isArray(data?.items) ? data.items : [];
+                saveCachedTodayItems(serverItems);
+                render(serverItems);
+                return;
+            }
+        } catch {
+            // Fallback sa local cache kung offline
+        }
+
+        render(loadCachedTodayItems());
+    }
+
+    formEl?.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const foodName = foodNameEl?.value.trim() || '';
@@ -125,23 +162,47 @@
             return;
         }
 
-        const current = loadTodayItems();
-        current.push({
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            foodName,
-            servingsCount,
-            servingLabel: formatServingText(servingsEl.value, servingsCount),
-            kcalPerServing
-        });
+        const servingLabel = formatServingText(servingsEl.value, servingsCount);
+        const today = getTodayKey();
 
-        saveTodayItems(current);
-        render(current);
+        try {
+            let newItem = {
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                foodName,
+                servingsCount,
+                servingLabel,
+                kcalPerServing,
+                totalKcal: Math.round(servingsCount * kcalPerServing),
+                date: today
+            };
 
-        if (messageEl) messageEl.textContent = '';
-        formEl.reset();
-        foodNameEl?.focus();
+            if (typeof apiFetch === 'function') {
+                const res = await apiFetch('/api/me/calories', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        foodName,
+                        servingsCount,
+                        servingLabel,
+                        kcalPerServing,
+                        date: today
+                    })
+                });
+                if (res && res.item) {
+                    newItem = res.item;
+                }
+            }
+
+            const updated = [...loadCachedTodayItems(), newItem];
+            saveCachedTodayItems(updated);
+            render(updated);
+
+            if (messageEl) messageEl.textContent = '';
+            formEl.reset();
+            foodNameEl?.focus();
+        } catch (err) {
+            if (messageEl) messageEl.textContent = err.message || 'Hindi na-save ang food log.';
+        }
     });
 
-    // Initial render pagbukas ng page
-    render(loadTodayItems());
+    init();
 })();
