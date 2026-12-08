@@ -1106,7 +1106,20 @@ app.get('/api/me/attendance', authRequired, activeMemberOnly, async (req, res) =
         res.status(500).json({message: 'Server error loading your attendance.'});
     }
 });
+// SERVER: CLOSING REMINDER ROUTE (NOTIF PARA PAG MAG SASARA NA)
+app.get('/api/member/closing', authRequired, activeMemberOnly, (req, res) => {
+    try {
+        const today = todayManila();
+        const closeTime = closeTimeFor(today);                              // "HH:mm", Philippine time
+        const closingMoment = new Date(`${today}T${closeTime}:00+08:00`);
+        const minutesUntilClose = Math.ceil((closingMoment - new Date()) / 60000);
 
+        res.json({ closeTime, minutesUntilClose });
+    } catch (error) {
+        console.error('Closing time error:', error);
+        res.status(500).json({ message: 'Server error loading the closing time.' });
+    }
+});
 // =====================================================================
 // START: connect to the database first, and only then start listening.
 // This stays at the very END, so every route above is registered first.
