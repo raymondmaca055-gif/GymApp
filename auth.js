@@ -25,7 +25,7 @@ async function api(url, options = {}) {
         throw new Error('Not allowed');
     }
     if (!response.ok) {
-        throw new Error(data.message || 'Request failed');
+        throw new Error(data.message || 'Request failed (' + response.status + ')');
     }
     return data;
 }
@@ -86,19 +86,16 @@ function requireRole(role) {
 }
 
 //PANG BLOCK NG BACK BUTTON AFTER MA LOG OUT
-function isLoginPage(){
-    const page = window.location.pathname.split('/').pop();
-    return page = '' || page === 'index.html';
-}
+function guardPage() {
+    const page = window.location.pathname.split('/').pop().toLowerCase();
+    let needed = null;
+    if (page.startsWith('admin')) needed = 'admin';
+    else if (page.startsWith('users-')) needed = 'member';
+    if (!needed) return;                       // login page and anything public
 
-// NO TOKEN ANYMORE  == GO LOG IN AGAIN
-
-function kickIfLoggedOut(){
-    if(isLoginPage() && !localStorage.getItem('token')){
+    if (!localStorage.getItem('token') || localStorage.getItem('role') !== needed) {
         window.location.replace('index.html');
-
     }
 }
-
-window.addEventListener('pageshow', kickIfLoggedOut);
-window.addEventListener('storage', kickIfLoggedOut);
+window.addEventListener('pageshow', guardPage);   // also fires when Back restores a saved page
+window.addEventListener('storage', guardPage);    // logging out in one tab logs out the other tabs

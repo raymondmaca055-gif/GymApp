@@ -1352,6 +1352,93 @@ app.post('/api/me/bmi', authRequired, activeMemberOnly, async (req, res) => {
         res.status(500).json({ message: 'Server error saving BMI record.' });
     }
 });
+// MEMBER SELF SERVICE CH*ANGE PASSWORD, EMAIL AND PHOTO
+app.put('/api/me/password', authRequired, async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body || {};
+
+        if (typeof currentPassword !== 'string' || !currentPassword) {
+            return res.status(400).json({ message: 'Enter your current password.' });
+        }
+        if (!validPassword(newPassword)) {
+            return res.status(400).json({ message: 'The new password must be 8 to 72 characters.' });
+        }
+
+        const isMatch = await bcrypt.compare(currentPassword, req.user.passwordHash);
+        if (!isMatch) return res.status(400).json({ message: 'Your current password is not correct.' });
+
+        if (newPassword === currentPassword) {
+            return res.status(400).json({ message: 'The new password must be different from the current one.' });
+        }
+
+        req.user.passwordHash = await bcrypt.hash(newPassword, 10);
+        req.user.mustChangePassword = false;      // they chose their own password, so the "temporary" flag is done
+        await req.user.save();
+
+        res.json({ message: 'Password changed.' });
+    } catch (error) {
+        console.error('Member password error:', error);
+        res.status(500).json({ message: 'Server error changing the password.' });
+    }
+});
+
+// The current password is asked again, so somebody who borrows an unlocked phone cannot take over the account.
+app.put('/api/me/email', authRequired, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const newEmail = cleanEmail(body.newEmail);
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+            return res.status(400).json({ message: 'Enter a valid email address.' });
+        }
+        if (typeof body.currentPassword !== 'string' || !body.currentPassword) {
+            return res.status(400).json({ message: 'Enter your current password.' });
+        }
+
+        const isMatch = await bcrypt.compare(body.currentPassword, req.user.passwordHash);
+        if (!isMatch) return res.status(400).json({ message: 'Your current password is not correct.' });
+
+        if (newEmail === req.user.email) {
+            return res.status(400).json({ message: 'That is already your email.' });
+        }
+        if (await Member.findOne({ email: newEmail })) {
+            return res.status(400).json({ message: 'Email is already registered.' });
+        }
+
+        req.user.email = newEmail;
+        await req.user.save();
+
+        res.json({ message: 'Email changed.', email: newEmail });
+    } catch (error) {
+        if (error.code === 11000) return res.status(400).json({ message: 'Email is already registered.' });
+        console.error('Member email error:', error);
+        res.status(500).json({ message: 'Server error changing the email.' });
+    }
+});
+
+const PHOTO_PATTERN = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+const MAX_PHOTO_CHARS = 90000;
+
+app.put('/api/me/photo', authRequired, async (req, res) => {
+    try {
+        const photo = (req.body || {}).photo;
+
+        if (typeof photo !== 'string' || photo.length > MAX_PHOTO_CHARS) {
+            return res.status(400).json({ message: 'That photo is too large. Please choose a smaller picture.' });
+        }
+        if (!PHOTO_PATTERN.test(photo)) {
+            return res.status(400).json({ message: 'Please choose a valid image.' });
+        }
+
+        req.user.photoUrl = photo;
+        await req.user.save();
+
+        res.json({ message: 'Photo updated.', photoUrl: photo });
+    } catch (error) {
+        console.error('Member photo error:', error);
+        res.status(500).json({ message: 'Server error saving the photo.' });
+    }
+});
 
 // =====================================================================
 // START: connect to the database first, and only then start listening.
