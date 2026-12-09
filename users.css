@@ -505,7 +505,38 @@ img[src*="GymWrath"] {
     align-self: center;
     display: flex;
     align-items: center;
-    gap: 2px;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+}
+
+#attendance-date {
+    width: 100px;
+    height: 28px;
+    padding: 4px 8px;
+
+    background: #4a3f40;
+    color: #ffee33;
+
+    border: 1px solid #ffee33;
+    border-radius: 6px;
+
+    font-family: var(--font-body);
+    font-size: 12px;
+
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+/* Calendar icon */
+#attendance-date::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  
+}
+
+#attendance-date:focus {
+    outline: 2px solid #ffee33;
+    outline-offset: 2px;
 }
 
 .selected-month button {
