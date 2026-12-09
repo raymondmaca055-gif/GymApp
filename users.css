@@ -471,24 +471,10 @@ img[src*="GymWrath"] {
     flex: 1;
     display: grid;
     grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-auto-rows: 0;
+    grid-template-rows: auto auto 1fr;
     gap: 10px;
     align-content: stretch;
-}
-
-
-.user-attendance-board > .selected-month    { grid-area: 1 / 2 / 2 / 3; }
-.user-attendance-board > .attendance-month  { grid-area: 2 / 1 / 3 / 3; }
-.user-attendance-board > .attendace-log-contain {
-    grid-area: 3 / 1 / 4 / 3;
-    align-self: stretch;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.user-attendance-board > :not(h1):not(.selected-month):not(.attendance-month):not(.attendace-log-contain) {
-    display: none !important;
+    padding-top: -50px;
 }
 
 .user-attendance-board > h1 {
@@ -505,38 +491,7 @@ img[src*="GymWrath"] {
     align-self: center;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
-    min-width: 0;
-}
-
-#attendance-date {
-    width: 100px;
-    height: 28px;
-    padding: 4px 8px;
-
-    background: #4a3f40;
-    color: #ffee33;
-
-    border: 1px solid #ffee33;
-    border-radius: 6px;
-
-    font-family: var(--font-body);
-    font-size: 12px;
-
-    color-scheme: dark;
-    cursor: pointer;
-}
-
-/* Calendar icon */
-#attendance-date::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-  
-}
-
-#attendance-date:focus {
-    outline: 2px solid #ffee33;
-    outline-offset: 2px;
+    gap: 2px;
 }
 
 .selected-month button {
@@ -999,21 +954,6 @@ img[src*="GymWrath"] {
     font-size: 11px;
     line-height: 1.4;
     color: var(--muted);
-}
-.exercise-list {
-    text-align: left;
-}
-
-.exercise-list li {
-    justify-content: flex-start;
-}
-
-.exercise-list .rest-message {
-    width: 100%;
-    text-align: left;
-    margin-left: 0;
-    color: var(--white);
-    font-size: 16px;
 }
 
 /* ======= CALORIES PAGE ======= */
@@ -1725,7 +1665,6 @@ img[src*="GymWrath"] {
 .week-chart .heat-cell.future {
     opacity: 0.35;
 }
-
 
 .profile-form {
     display: flex;
