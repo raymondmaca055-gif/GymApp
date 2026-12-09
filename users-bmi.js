@@ -93,16 +93,22 @@
             dateSpan.className = 'history-date';
             dateSpan.textContent = formatDateLabel(entry);
 
+            const heightVal = Number(entry.height ?? entry.heightCm);
+            const heightSpan = document.createElement('span');
+            heightSpan.className = 'history-date';
+            heightSpan.textContent = Number.isFinite(heightVal) && heightVal > 0 ? `${heightVal} cm` : '';
+
+            const weightVal = Number(entry.weight ?? entry.weightKg);
             const weightSpan = document.createElement('span');
             weightSpan.className = 'history-date';
-            weightSpan.textContent = `${entry.weight} kg`;
+            weightSpan.textContent = Number.isFinite(weightVal) && weightVal > 0 ? `${weightVal} kg` : '';
 
             const bmiNum = Number(entry.bmi);
             const bmiSpan = document.createElement('span');
             bmiSpan.className = 'history-date';
             bmiSpan.textContent = `BMI ${Number.isFinite(bmiNum) ? bmiNum.toFixed(1) : '—'}`;
 
-            li.append(dateSpan, weightSpan, bmiSpan);
+            li.append(dateSpan, heightSpan, weightSpan, bmiSpan);
             historyListEl.appendChild(li);
         });
     }
