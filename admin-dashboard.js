@@ -9,6 +9,8 @@ const visitsTodayEl   = document.getElementById('visitsTodayNumbers');
 const expiringCountEl = document.getElementById('expiringMemberNumbers');
 const expiringListEl  = document.getElementById('expiringList');
 const attendanceBodyEl = document.getElementById('members-attendance');
+// The two boxes that scroll (see scroll-lists.css): the expiring list itself, and the box around the table.
+const attendanceScrollEl = attendanceBodyEl ? attendanceBodyEl.closest('.scroll-area') : null;
 
 
 
@@ -24,6 +26,7 @@ function formatDate(iso) {
 // 3. Build the "Expiring soon" rows.
 //    textContent (not innerHTML) so a name containing HTML can never run as code.
 function renderExpiring(list) {
+    const keepTop = expiringListEl.scrollTop;         // where the admin has scrolled to
     expiringListEl.replaceChildren();                 // remove the old rows first
 
     if (list.length === 0) {
@@ -38,10 +41,12 @@ function renderExpiring(list) {
         li.textContent = member.name + ' · ' + formatDate(member.expiry);
         expiringListEl.append(li);
     }
+    expiringListEl.scrollTop = keepTop;               // the list refreshes every 10 s: go back to where they were
 }
 
 // 4. Build the "Today's attendance" rows.
 function renderAttendance(rows) {
+    const keepTop = attendanceScrollEl ? attendanceScrollEl.scrollTop : 0;
     attendanceBodyEl.replaceChildren();
 
     if (rows.length === 0) {
@@ -68,6 +73,7 @@ function renderAttendance(rows) {
         }
         attendanceBodyEl.append(tr);
     }
+    if (attendanceScrollEl) attendanceScrollEl.scrollTop = keepTop;
 }
 
 // 5. Ask the server for everything in ONE request, then fill the page.

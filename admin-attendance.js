@@ -22,6 +22,7 @@
     const prevBtn      = $('prev-day');
     const nextBtn      = $('next-day');
     const dateLabel    = $('date-label');
+    const dateInput    = $('attendance-date');    // optional: the calendar date picker
     const searchInput  = $('attendance-search');
     const searchBtn    = $('attendance-search-btn');   // optional: searches at once instead of waiting
     const filterSelect = $('attendance-filter');   // optional: values all / inside / auto / edited
@@ -90,6 +91,10 @@
         const today = todayManila();
         dateLabel.textContent = (currentDate === today ? 'Today, ' : '') + formatDay(currentDate);
         nextBtn.disabled = currentDate >= today;      // we cannot look at the future
+        if (dateInput) {
+            dateInput.max = today;                    // the calendar greys out future days
+            dateInput.value = currentDate;            // keep the picker in step with the arrows
+        }
     }
 
     // ---------- 3. Draw the table ----------
@@ -167,6 +172,25 @@
         updateDateLabel();
         loadAttendance();
     });
+
+    // The date picker: jump straight to any past day.
+    if (dateInput) {
+        // Open the calendar when the box is clicked anywhere, not only on its little icon.
+        dateInput.addEventListener('click', () => {
+            try { dateInput.showPicker(); } catch (e) { /* older browser: the calendar icon still works */ }
+        });
+
+        dateInput.addEventListener('change', () => {
+            const picked = dateInput.value;                    // "YYYY-MM-DD", or "" if the admin cleared it
+            if (!picked || picked > todayManila()) {           // nothing, or a day in the future: keep the current day
+                dateInput.value = currentDate;
+                return;
+            }
+            currentDate = picked;
+            updateDateLabel();
+            loadAttendance();
+        });
+    }
 
     let searchTimer;                                   // debounce: wait until typing pauses for 300 ms
     searchInput.addEventListener('input', () => {

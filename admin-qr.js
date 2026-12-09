@@ -1,7 +1,6 @@
 (function () {
     if (!requireRole('admin')) return;   // PAG DI ADMIN SIBAK KANA YA
 
-    const cameraSelect = document.getElementById('camera-select');
     const resultEl = document.getElementById('scan-result');
 
     function showResult(text, kind, warning) {
@@ -73,24 +72,30 @@
     // Without it the WHOLE camera picture is searched, so the QR can be any size or position.
     const SCAN_CONFIG = { fps: 10 };
 
-    async function startCamera(cameraId) {
+    async function startCamera(camera) {
         if (scanner.isScanning) await scanner.stop();
         await scanner.start(
-            cameraId,
+            camera.id,
             SCAN_CONFIG,
             onScan,
             () => {}   // called on every frame with no QR; ignore
         );
-        showResult("Camera on. Hold the member's QR in front of it.", 'info');
+        // No dropdown any more, so say which camera the page picked.
+        showResult('Camera on' + (camera.label ? ' (' + camera.label + ')' : '') + ". Hold the member's QR in front of it.", 'info');
     }
 
-    // Laptops often list an infrared (Windows Hello) or virtual camera first, and those never show a usable picture.
-    // So: the camera used last time, else the first one that is not IR/virtual, else the first one.
-    function pickDefaultCamera(cameras) {
-        const remembered = cameras.find((cam) => cam.id === localStorage.getItem('qrCameraId'));
-        if (remembered) return remembered;
-        const normal = cameras.find((cam) => !/\b(ir|infrared|virtual|obs|depth)\b/i.test(cam.label || ''));
-        return normal || cameras[0];
+    // The page chooses the camera by itself, best first:
+    //   1. back / rear / environment cameras (phones and tablets)
+    //   2. normal cameras, in the order the browser lists them (the laptop webcam)
+    //   3. infrared (Windows Hello), virtual or depth cameras: they never show a usable picture, so they go last
+    function sortCameras(cameras) {
+        const rank = (camera) => {
+            const label = camera.label || '';
+            if (/\b(ir|infrared|virtual|obs|depth)\b/i.test(label)) return 3;
+            if (/back|rear|environment/i.test(label)) return 1;
+            return 2;
+        };
+        return [...cameras].sort((a, b) => rank(a) - rank(b));   // equal ranks keep the browser's own order
     }
 
     // Turns the browser's technical camera errors into something the admin can act on.
@@ -102,29 +107,27 @@
         return text;
     }
 
+    // Tries the cameras best-first and keeps the first one that opens.
+    async function startBestCamera(cameras) {
+        let lastError;
+        for (const camera of sortCameras(cameras)) {
+            try {
+                await startCamera(camera);
+                return;                                        // this one works: stop looking
+            } catch (err) {
+                lastError = err;
+                // Permission blocked = blocked for every camera, so do not bother trying the others.
+                if (/NotAllowed|Permission|denied/i.test(String((err && err.message) || err))) break;
+            }
+        }
+        throw lastError;
+    }
+
     async function init() {
         try {
             const cameras = await Html5Qrcode.getCameras();
             if (!cameras.length) throw new Error('No camera found.');
-
-            cameras.forEach((cam, i) => {
-                const opt = document.createElement('option');
-                opt.value = cam.id;
-                opt.textContent = cam.label || `Camera ${i + 1}`;
-                cameraSelect.appendChild(opt);
-            });
-            cameraSelect.addEventListener('change', async () => {
-                localStorage.setItem('qrCameraId', cameraSelect.value);   // remember the choice
-                try {
-                    await startCamera(cameraSelect.value);
-                } catch (err) {
-                    showResult('Cannot open this camera: ' + cameraErrorText(err), 'error');
-                }
-            });
-
-            const chosen = pickDefaultCamera(cameras);
-            cameraSelect.value = chosen.id;
-            await startCamera(chosen.id);
+            await startBestCamera(cameras);
         } catch (err) {
             showResult('Cannot open the camera: ' + cameraErrorText(err), 'error');
         }

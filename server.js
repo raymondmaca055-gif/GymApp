@@ -308,13 +308,6 @@ function validateMemberBody(body) {
         if (!birthdate || dateText(birthdate) > todayManila()) return { error: 'Enter a valid birthdate.' };
     }
 
-    let heightCm;                                    // optional
-    if (body.heightCm !== undefined && body.heightCm !== '') {
-        heightCm = Number(body.heightCm);
-        if (!Number.isFinite(heightCm) || heightCm < 50 || heightCm > 250) {
-            return { error: 'Height must be between 50 and 250 cm.' };
-        }
-    }
 
     return { data: { name, email, membershipStart, membershipExpiry, birthdate, heightCm } };
 }
@@ -401,7 +394,6 @@ app.put('/api/admin/members/:id', authRequired, adminOnly, async (req, res) => {
         member.name = data.name;
         member.email = data.email;
         member.birthdate = data.birthdate;
-        member.heightCm = data.heightCm;
         member.membershipStart = data.membershipStart;
         member.membershipExpiry = data.membershipExpiry;
 
@@ -543,7 +535,7 @@ app.get('/api/admin/dashboard', authRequired, adminOnly, async (req, res) => {
             Attendance.countDocuments({ date: today, timeOut: null }),
             Attendance.countDocuments({ date: today }),
             Member.countDocuments(expiringFilter),
-            Member.find(expiringFilter).select('name membershipExpiry').sort({ membershipExpiry: 1 }).limit(10),
+            Member.find(expiringFilter).select('name membershipExpiry').sort({ membershipExpiry: 1 }),
             Attendance.find({ date: today }).populate('memberId', 'name').sort({ timeIn: -1 })
         ]);
 

@@ -11,7 +11,7 @@
     const needed = [
         'add-member', 'members-attendance', 'note-table',             // search box, table body, note under the table
         'member', 'form-title', 'member-id', 'name', 'e-mail',        // the form
-        'birthday', 'height', 'date-start', 'date-expiry',
+        'birthday', 'date-start', 'date-expiry',
         'temporary-password', 'form-message',
         'submit-member', 'cancel-edit'
     ];
@@ -33,7 +33,6 @@
     const nameInput      = $('name');
     const emailField     = $('e-mail');
     const birthdateInput = $('birthday');
-    const heightInput    = $('height');
     const startInput     = $('date-start');
     const expiryInput    = $('date-expiry');
     const passwordField  = $('temporary-password');
@@ -185,7 +184,6 @@
         nameInput.value = m.name;
         emailField.value = m.email;
         birthdateInput.value = m.birthdate;
-        heightInput.value = m.heightCm;
         startInput.value = m.membershipStart;
         expiryInput.value = m.membershipExpiry;
         passwordField.value = '';
@@ -205,7 +203,6 @@
             name: nameInput.value.trim(),
             email: emailField.value.trim(),
             birthdate: birthdateInput.value,
-            heightCm: heightInput.value,
             membershipStart: startInput.value,
             membershipExpiry: expiryInput.value,
             password: passwordField.value

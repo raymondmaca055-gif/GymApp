@@ -82,6 +82,7 @@
                 <button type="button" id="prev-day" aria-label="Previous day">&lsaquo;</button>
                 <span id="date-label">Today</span>
                 <button type="button" id="next-day" aria-label="Next day">&rsaquo;</button>
+                <input type="date" id="attendance-date" aria-label="Pick a date">
             </div>
         </header>
 
@@ -121,6 +122,7 @@
 
         <section class="members-table">
             <div class="panel-inside">
+                <div class="scroll-area">
                 <table class="attendance-table">
                     <thead>
                         <tr>
@@ -136,6 +138,7 @@
                         <!-- rows are built by admin-attendance.js -->
                     </tbody>
                 </table>
+                </div>
             </div>
         </section>
      </main>

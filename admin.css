@@ -1462,3 +1462,63 @@ body.user-dashboard  { --role-accent: #4ade80; }
 .edit-dialog .edit-save { background: var(--yellow); color: #000; }
 .edit-dialog .edit-save:disabled { opacity: 0.5; cursor: wait; }
 .edit-dialog .edit-cancel { background: var(--btn-gray); color: var(--yellow); }
+/* =====================================================================
+   PASTE AT THE VERY END OF admin.css
+   (it uses your existing variables: --card-bg, --line, --btn-gray, --yellow, --radius-btn)
+   ===================================================================== */
+
+/* ---------- Scrollable lists ---------- */
+
+/* Dashboard, "Expiring Soon": the list itself scrolls inside its card */
+.admin-board .expiring-list {
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 6px;               /* keeps the text away from the scrollbar */
+}
+
+/* Dashboard "Today's Attendance" and the Attendance page: the table scrolls inside a .scroll-area box */
+.scroll-area {
+  max-height: 250px;                /* dashboard height */
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+/* Attendance page: use the free height of the screen, but never get tiny */
+.attendance-board .scroll-area {
+  max-height: calc(100vh - 430px);
+  min-height: 240px;
+}
+
+/* The header row stays visible while the rows scroll under it */
+.scroll-area thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card-bg);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+/* Slim scrollbars that suit the dark theme */
+.admin-board .expiring-list,
+.scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: #8a7d7d transparent;
+}
+
+/* ---------- Attendance page: date picker next to the arrows ---------- */
+.date-nav input[type="date"] {
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--btn-gray);
+  color: var(--yellow);
+  font-family: inherit;
+  font-size: 1rem;
+  color-scheme: dark;               /* dark calendar popup and white calendar icon */
+  cursor: pointer;
+}
+
+/* ---------- Members page: the form grid after removing the height field ---------- */
+/* Delete the old ".members-content .height-input { grid-column: span 3; }" line and use this one: */
+.members-content .birthday-input { grid-column: span 6; }
