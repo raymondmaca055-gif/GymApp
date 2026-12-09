@@ -5,6 +5,7 @@
   // 1. Elements. Most are optional: a missing one is skipped instead of crashing the page.
   const prevBtn = document.getElementById('prev-month');
   const nextBtn = document.getElementById('next-month');
+  const dateInput    = document.getElementById('attendance-date');
   const monthLabelEl = document.getElementById('month-label');
   const monthCountEl = document.getElementById('month-count');
   const lastVisitEl = document.getElementById('last-visit');
@@ -163,6 +164,32 @@
   // 6. Month buttons (taps before the first answer arrives are ignored)
   if (prevBtn) prevBtn.addEventListener('click', () => { if (currentMonth) load(shiftMonth(currentMonth, -1)); });
   if (nextBtn) nextBtn.addEventListener('click', () => { if (currentMonth) load(shiftMonth(currentMonth, 1)); });
+  function updateDateLabel() {
+        const today = todayManila();
+        dateLabel.textContent = (currentDate === today ? 'Today, ' : '') + formatDay(currentDate);
+        nextBtn.disabled = currentDate >= today;      // we cannot look at the future
+        if (dateInput) {
+            dateInput.max = today;                    // the calendar greys out future days
+            dateInput.value = currentDate;            // keep the picker in step with the arrows
+        }
+    }
+  if (dateInput) {
+        // Open the calendar when the box is clicked anywhere, not only on its little icon.
+        dateInput.addEventListener('click', () => {
+            try { dateInput.showPicker(); } catch (e) { /* older browser: the calendar icon still works */ }
+        });
+
+        dateInput.addEventListener('change', () => {
+            const picked = dateInput.value;                    // "YYYY-MM-DD", or "" if the admin cleared it
+            if (!picked || picked > todayManila()) {           // nothing, or a day in the future: keep the current day
+                dateInput.value = currentDate;
+                return;
+            }
+            currentDate = picked;
+            updateDateLabel();
+            loadAttendance();
+        });
+    }
 
   // 7. Keep the page fresh: every 30 seconds, and the moment the person comes back to the tab
   function refresh() {
