@@ -27,6 +27,14 @@ app.use((req, res, next) => {
     if (blocked.includes(p) || p.startsWith('/node_modules')) return res.status(404).end();
     next();
 });
+//PREVENT YUNG BROWSER NA MAG SAVE NG COPY NUNG PAGE PARA DI NA MA BACK
+app.use((req, res, next) => {
+    if (req.path === '/' || req.path.toLowerCase().endsWith('.html')) {
+        res.set('Cache-Control', 'no-store');
+    }
+    next();
+});
+
 app.use(express.static(__dirname));
 console.log('Serving files from:', __dirname);
 
@@ -52,7 +60,7 @@ function escapeRegex(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Today's date in Philippine time, "YYYY-MM-DD"
+// DATE IS BASED SA PH MANILA
 function todayManila() {
     return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
 }
@@ -69,7 +77,7 @@ function dateText(d) {
     return d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : '';
 }
 
-// "YYYY-MM-DD" text -> Date at 00:00 UTC, or null if it is not a real date.
+// MAKE NULL YUNG DATA PAG INVALID DATE
 // (The round trip catches fake dates such as 2026-02-31.)
 function parseDateOnly(text) {
     if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
@@ -100,10 +108,7 @@ app.get('/api/ping', (req, res) => {
 // ==========================================
 // DEV-ONLY REGISTER (for making test accounts on your own computer)
 // ==========================================
-// Only exists when ALLOW_DEV_REGISTER=true is in your .env, and it NEVER accepts a role
-// from the request. Everyone it creates is a "member".
-// To make an admin: create the account here, then change its role to "admin"
-// by hand in Atlas. Turn it off (remove the line from .env) before you deploy.
+//FOR TESTING ONLY PAG GUMAWA KA NG ACCOUNT = MEMBER AGAD
 if (process.env.ALLOW_DEV_REGISTER === 'true') {
     app.post('/api/register', async (req, res) => {
         try {
@@ -143,11 +148,10 @@ if (process.env.ALLOW_DEV_REGISTER === 'true') {
 }
 
 // ==========================================
-// LOGIN
+// LOGIN ROUTE
 // ==========================================
 app.post('/api/login', async (req, res) => {
     try {
-        // CHANGED: the old console.log lines printed every typed password and every
         // email that was tried. They are removed on purpose (data privacy).
         const body = req.body || {};
         const email = cleanEmail(body.email);
@@ -238,11 +242,9 @@ function activeMemberOnly(req, res, next) {
 }
 
 // =====================================================================
-// MEMBER MANAGEMENT
+// MEMBER MANAGEMENT ROUTE
 // =====================================================================
 
-// Gym Wrath is built for ONE specific gym, so the gym's name is not a setting. Opening and closing time and
-// grace days live in the single "gyms" document; a copy is kept in memory and refreshed after every save.
 const DEFAULT_SETTINGS = { openTime: '06:00', closeTime: '21:00', graceDays: 3 };
 let gymSettings = { ...DEFAULT_SETTINGS };
 
@@ -322,7 +324,7 @@ function validPassword(value) {
 }
 
 // ---------- LIST + SEARCH + STATUS FILTER ----------
-// GET /api/admin/members?search=juan&status=grace
+// PARA SA SEARCHING AND STATUS FILTER
 app.get('/api/admin/members', authRequired, adminOnly, async (req, res) => {
     try {
         const filter = { role: 'member' };           // admin accounts are not managed on this page
@@ -349,7 +351,7 @@ app.get('/api/admin/members', authRequired, adminOnly, async (req, res) => {
     }
 });
 
-// ---------- CREATE ----------
+// ---------- CREATE ACCOUNT ----------
 app.post('/api/admin/members', authRequired, adminOnly, async (req, res) => {
     try {
         const body = req.body || {};
@@ -380,7 +382,7 @@ app.post('/api/admin/members', authRequired, adminOnly, async (req, res) => {
     }
 });
 
-// ---------- EDIT (a blank password means "keep the current one") ----------
+// ---------- EDIT ACCOUNT (a blank password means "keep the current one") ----------
 app.put('/api/admin/members/:id', authRequired, adminOnly, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid member id.' });
@@ -420,9 +422,8 @@ app.put('/api/admin/members/:id', authRequired, adminOnly, async (req, res) => {
     }
 });
 
-// ---------- RENEW ----------
-// Still active: extend from the current expiry date so no paid days are lost.
-// Already expired (or in grace): count from today.
+// ---------- RENEW MEMBERSHIP ----------
+
 app.post('/api/admin/members/:id/renew', authRequired, adminOnly, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid member id.' });
@@ -492,19 +493,12 @@ app.get('/api/me', authRequired, async (req, res) => {
 // =====================================================================
 // ATTENDANCE: CLOSING TIME + AUTO TIME-OUT (one shared place)
 // =====================================================================
-
-// The ONLY place that knows the closing time.
-// Later, for separate weekday / weekend hours from Settings, only this function changes
-// (it already receives the date, so it can check whether that date is a weekend).
+// TIMED IN ACCOUNTS NA NASA GYM PA WILL AUTOMATICALLY TIMED OUT
+// FEATURES ARE STILL USABLE BEYOND THE CLOSING TIME
 function closeTimeFor(dateStr, gym) {
     return (gym && gym.closeTime) || gymSettings.closeTime;
 }
 
-// Closes visits that were left open: timeOut = closing time, autoClosed = true.
-//   includeToday: also close today's visits once closing time has passed (for pages that READ)
-//   memberId:     only fix this one member's visits (used when scanning)
-// We run this whenever somebody reads or scans (instead of a timer), because a free host
-// goes to sleep and a sleeping server cannot run a timer.
 async function closeStaleVisits({ includeToday = false, memberId } = {}) {
     const gym = await Gym.findOne();
     const today = todayManila();
@@ -578,13 +572,13 @@ app.get('/api/admin/dashboard', authRequired, adminOnly, async (req, res) => {
 const COOLDOWN_MINUTES = 1;          // a member cannot scan again within this many minutes
 const QR_LIFETIME_SECONDS = 120;     // a member's QR stops working after this long
 
-// QR tokens use their OWN secret (derived from JWT_SECRET), so a QR token can never
-// be used as a login token, and a login token can never pass as a QR.
+// QR CODES IS MY SARILI SILANG OWN TOKEN, PARA DI MAGAMIT FOR LOG IN TOKEN,  VICE VERSA
+// login token, and a login token can never pass as a QR.
 const QR_SECRET = crypto.createHash('sha256')
     .update(process.env.JWT_SECRET + ':member-qr')
     .digest('hex');
 
-// Does the time in / time out for one member. Returns { status, body }.
+// Does the time in / time out for one member.
 async function recordAttendance(member) {
     const today = todayManila();
     const now = new Date();
@@ -665,7 +659,6 @@ async function recordAttendance(member) {
 }
 
 // ---------- MEMBER: GET MY QR ----------
-// FIXED: the path is /api/member/qr again and adminOnly is removed.
 // (With adminOnly + the member check, nobody could ever get a QR.)
 // The member app calls this every minute, so the QR on screen is always fresh.
 app.get('/api/member/qr', authRequired, activeMemberOnly, async (req, res) => {
@@ -733,7 +726,6 @@ app.post('/api/admin/attendance/scan', authRequired, adminOnly, async (req, res)
 // =====================================================================
 
 // ---------- ATTENDANCE: list one day ----------
-// GET /api/admin/attendance?date=2026-11-28&search=juan&filter=inside|auto|edited
 app.get('/api/admin/attendance', authRequired, adminOnly, async (req, res) => {
     try {
         await closeStaleVisits({ includeToday: true });
@@ -743,7 +735,7 @@ app.get('/api/admin/attendance', authRequired, adminOnly, async (req, res) => {
 
         const filter = { date };
 
-        // Visits only store memberId, so to search by NAME we first find the matching members,
+        // Visits only store memberId, so para ma search yung name is need yung matching name,
         // then ask for visits whose memberId is IN that list.
         const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
         if (search) {
@@ -788,12 +780,7 @@ app.get('/api/admin/attendance', authRequired, adminOnly, async (req, res) => {
 });
 
 // ---------- ATTENDANCE: edit a record (time in, time out, note) ----------
-// Body (every field is optional; times are Philippine time "HH:mm"):
-//   { timeIn: "09:05", timeOut: "17:30", note: "Forgot to scan out" }
-// - Changing a time needs a note, so every correction can be explained later.
-// - A note alone can be saved without touching the times.
-// - An empty time, or the same time as before, means "leave it as it is".
-// Works for an open visit (a time out closes it) and for a finished one (corrects it).
+
 const ATTENDANCE_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 app.put('/api/admin/attendance/:id', authRequired, adminOnly, async (req, res) => {
@@ -820,7 +807,6 @@ app.put('/api/admin/attendance/:id', authRequired, adminOnly, async (req, res) =
         if (typedIn === null) return res.status(400).json({ message: 'Enter a valid time in.' });
         if (typedOut === null) return res.status(400).json({ message: 'Enter a valid time out.' });
 
-        // "Changed" means typed AND different from what is saved. Compared to the minute, because the form
         // has no seconds: an untouched box must not count as an edit.
         const timeInChanged = typedIn !== undefined && !sameMinute(typedIn, record.timeIn);
         const timeOutChanged = typedOut !== undefined && !(record.timeOut && sameMinute(typedOut, record.timeOut));
@@ -871,7 +857,7 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const ROUTINE_TYPES = ['Push', 'Pull', 'Legs', 'Whole body', 'Rest'];
 
 // Reads ONE member's plan and always returns ALL seven days, in order.
-// A day nobody has saved for that member comes back as "Rest" with no exercises, so no caller has to handle a missing day.
+// PAG WALA NALAGAY SA ISANG ARAW == SIYA AS REST DAY
 async function loadWeekPlan(memberId) {
     const saved = await Routine.find({ memberId });
     const byDay = Object.fromEntries(saved.map(r => [r.dayOfWeek, r]));
@@ -886,13 +872,11 @@ async function loadWeekPlan(memberId) {
     });
 }
 
-// Today's weekday name in Philippine time ("Monday", "Tuesday", ...). Never the server's own clock/timezone.
+// Today's weekday is PH BASED PADIN AND HINDI YUNG SERVER
 function weekdayManila() {
     return new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Manila' });
 }
-
-// Finds the member named in the URL (:id). If the id is bad or the member does not exist, this answers the
-// request with the error itself and returns null, so the route only has to write: if (!member) return;
+//find yung member name sa URL, if invalid ID or non existen yung member, returns null and request is error
 // Admin accounts have no routines, the same way the members page leaves them out.
 async function findMemberOrReply(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -907,7 +891,6 @@ async function findMemberOrReply(req, res) {
     return member;
 }
 
-// GET /api/admin/members/:id/routines
 // One member's whole week: always seven days, in order.
 app.get('/api/admin/members/:id/routines', authRequired, adminOnly, async (req, res) => {
     try {
@@ -922,7 +905,7 @@ app.get('/api/admin/members/:id/routines', authRequired, adminOnly, async (req, 
     }
 });
 
-// PUT /api/admin/members/:id/routines/:day
+
 // Replaces ONE day of ONE member's plan. The page sends the whole day (type + every exercise),
 // so adding, editing and removing exercises are all the same request.
 app.put('/api/admin/members/:id/routines/:day', authRequired, adminOnly, async (req, res) => {
@@ -990,7 +973,7 @@ app.get('/api/admin/settings', authRequired, adminOnly, async (req, res) => {
     }
 });
 
-// PUT /api/admin/settings
+
 // The body may hold any of: openTime, closeTime, graceDays. Only the fields that are sent are changed,
 // so each card on the Settings page can save on its own.
 app.put('/api/admin/settings', authRequired, adminOnly, async (req, res) => {
@@ -1042,8 +1025,7 @@ app.put('/api/admin/settings', authRequired, adminOnly, async (req, res) => {
     }
 });
 
-// PUT /api/admin/password   body: { currentPassword, newPassword }
-// The admin changes their OWN password. A wrong current password answers 400, never 401: auth.js treats 401
+// The admin changes their OWN password. A wrong current password answers 400, 
 // as "your session ended" and would log the admin out for a simple typing mistake.
 app.put('/api/admin/password', authRequired, adminOnly, async (req, res) => {
     try {
@@ -1077,7 +1059,6 @@ app.put('/api/admin/password', authRequired, adminOnly, async (req, res) => {
 // =====================================================================
 // MEMBER SIDE: the routine a member follows today & whole week
 // =====================================================================
-// GET /api/member/routine/today
 // Read-only. Returns the logged-in person's OWN routine for today (the one the admin built for them).
 app.get('/api/member/routine/today', authRequired, activeMemberOnly, async (req, res) => {
     try {
@@ -1091,7 +1072,7 @@ app.get('/api/member/routine/today', authRequired, activeMemberOnly, async (req,
     }
 });
 
-// GET /api/member/routine
+
 // Read-only. The logged-in member's OWN whole week (7 days), built by the admin. Used by the calendar.
 app.get('/api/member/routine', authRequired, activeMemberOnly, async (req, res) => {
     try {
@@ -1107,6 +1088,7 @@ app.get('/api/member/routine', authRequired, activeMemberOnly, async (req, res) 
 });
 
 // SERVER: MEMBER ATTENDANCE ROUTE (History and yung HeatMap)
+
 app.get('/api/me/attendance', authRequired, activeMemberOnly, async (req, res) => {
     try {
         if (req.user.role !== 'member') {
@@ -1381,7 +1363,7 @@ app.post('/api/me/bmi', authRequired, activeMemberOnly, async (req, res) => {
 
 // =====================================================================
 // START: connect to the database first, and only then start listening.
-// This stays at the very END, so every route above is registered first.
+// IPANG HULI NYO LAGI TO PLS, END OF CODE TO
 // =====================================================================
 const PORT = process.env.PORT || 3000;
 
@@ -1389,9 +1371,7 @@ mongoose.connect(process.env.MONGO_URI)
     .then(async () => {
         console.log('✅ Connected to MongoDB Atlas!');
 
-        // Routines used to be one per weekday for the whole gym (unique index on dayOfWeek). Now they are one per
-        // member per weekday, so that old index has to go. syncIndexes() makes the index list in MongoDB match
-        // models.js: it drops the old one and builds the new one. Safe to run on every start.
+         
         try {
             await Routine.syncIndexes();
             await Gym.syncIndexes();     // drops the old unique index on qrToken, which no longer exists in the model

@@ -84,3 +84,21 @@ function requireRole(role) {
     }
     return true;
 }
+
+//PANG BLOCK NG BACK BUTTON AFTER MA LOG OUT
+function isLoginPage(){
+    const page = window.location.pathname.split('/').pop();
+    return page = '' || page === 'index.html';
+}
+
+// NO TOKEN ANYMORE  == GO LOG IN AGAIN
+
+function kickIfLoggedOut(){
+    if(isLoginPage() && !localStorage.getItem('token')){
+        window.location.replace('index.html');
+
+    }
+}
+
+window.addEventListener('pageshow', kickIfLoggedOut);
+window.addEventListener('storage', kickIfLoggedOut);
