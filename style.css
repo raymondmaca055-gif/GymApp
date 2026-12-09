@@ -120,3 +120,12 @@ body.login-page::before {
 .login-page .btn:hover { filter: brightness(.96); }
 .login-page .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .login-page .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+.login-page #forgot_password {
+    color: #FFF449;
+    font-size: 14px;
+    font-weight: 400;
+    text-align: center;
+    margin-top: -20px;
+    margin-bottom: 15px;
+}

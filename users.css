@@ -472,9 +472,23 @@ img[src*="GymWrath"] {
     display: grid;
     grid-template-columns: 1fr auto;
     grid-template-rows: auto auto minmax(0, 1fr);
+    grid-auto-rows: 0;
     gap: 10px;
     align-content: stretch;
-    padding-top: -50px;
+}
+
+
+.user-attendance-board > .selected-month    { grid-area: 1 / 2 / 2 / 3; }
+.user-attendance-board > .attendance-month  { grid-area: 2 / 1 / 3 / 3; }
+.user-attendance-board > .attendace-log-contain {
+    grid-area: 3 / 1 / 4 / 3;
+    align-self: stretch;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.user-attendance-board > :not(h1):not(.selected-month):not(.attendance-month):not(.attendace-log-contain) {
+    display: none !important;
 }
 
 .user-attendance-board > h1 {
@@ -954,6 +968,21 @@ img[src*="GymWrath"] {
     font-size: 11px;
     line-height: 1.4;
     color: var(--muted);
+}
+.exercise-list {
+    text-align: left;
+}
+
+.exercise-list li {
+    justify-content: flex-start;
+}
+
+.exercise-list .rest-message {
+    width: 100%;
+    text-align: left;
+    margin-left: 0;
+    color: var(--white);
+    font-size: 16px;
 }
 
 /* ======= CALORIES PAGE ======= */
