@@ -16,6 +16,7 @@
 
   let currentMonth = '';   // "YYYY-MM", the month on screen
   let todayText = '';      // "YYYY-MM-DD", the SERVER's date
+  let selectedDate = '';
   let requestId = 0;       // counts requests, so a slow old answer can never overwrite a newer one
   let listEl = null;       // the <ul> that holds the visit rows
   let sampleRowsCleared = false;
@@ -25,9 +26,9 @@
   }
 
   // 2. Formatting helpers
-  // Times are real moments, so they are shown in Philippine time.
+
   const timeFormat = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
-  // Dates are YYYY-MM-DD text. Reading them as UTC and formatting as UTC keeps the day from shifting.
+  
   const dayFormat = new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const monthFormat = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -47,14 +48,14 @@
   function visitText(v) {
     const timeIn = formatTime(v.timeIn);
     if (!v.timeOut) {
-      // Still open: only really "inside" if it is today's visit
+     
       return v.date === todayText ? `${timeIn} - still inside` : `${timeIn} - not closed`;
     }
     return `${timeIn} - ${formatTime(v.timeOut)}` + (v.autoClosed ? ' auto' : '');
   }
 
   // 3. The visit list. It uses the class names that users.css already styles:
-  //    li.member-attendance > span.attendance-date + span.attendance-time
+  
   function getList() {
     if (listEl) return listEl;
     listEl = document.getElementById('visit-list') || document.querySelector('.attendace-log-contain ul');
@@ -110,30 +111,66 @@
 
   // 4. Put the server's answer on the page
   function render(data) {
-    todayText = data.today;
-    currentMonth = data.month;
+  todayText = data.today;
+  currentMonth = data.month;
 
-    setText(monthLabelEl, monthFormat.format(new Date(currentMonth + '-01T00:00:00Z')));
-    if (nextBtn) nextBtn.disabled = currentMonth >= todayText.slice(0, 7);   // no months in the future
+  setText(
+    monthLabelEl,
+    monthFormat.format(new Date(currentMonth + '-01T00:00:00Z'))
+  );
 
-    setText(monthCountEl, data.visits.length + (data.visits.length === 1 ? ' visit' : ' visits'));
-
-    if (data.lastVisit) {
-      const when = data.lastVisit.date === todayText ? 'Today' : formatDay(data.lastVisit.date);
-      setText(lastVisitEl, `${when}, ${formatTime(data.lastVisit.timeIn)}`);
-    } else {
-      setText(lastVisitEl, 'No visits yet');
-    }
-
-    // The heat map needs heatmap.js (and its CSS) and an element with id="heatmap".
-    // Until both are on the page it is skipped, so the rest of the page still works.
-    if (heatmapEl && typeof renderHeatmap === 'function') {
-      const total = renderHeatmap(heatmapEl, data.today, data.heatmap, 12);
-      heatmapEl.setAttribute('aria-label', `${total} visit${total === 1 ? '' : 's'} in the last 12 weeks`);
-    }
-
-    renderList(data.visits);
+  if (nextBtn) {
+    nextBtn.disabled = currentMonth >= todayText.slice(0, 7);
   }
+
+  if (dateInput) {
+    dateInput.max = todayText;
+
+    if (selectedDate && selectedDate.startsWith(currentMonth)) {
+      dateInput.value = selectedDate;
+    }
+  }
+
+  const filteredVisits = selectedDate
+    ? data.visits.filter(v => v.date === selectedDate)
+    : data.visits;
+
+  setText(
+    monthCountEl,
+    filteredVisits.length +
+      (filteredVisits.length === 1 ? ' visit' : ' visits')
+  );
+
+  if (data.lastVisit) {
+    const when =
+      data.lastVisit.date === todayText
+        ? 'Today'
+        : formatDay(data.lastVisit.date);
+
+    setText(
+      lastVisitEl,
+      `${when}, ${formatTime(data.lastVisit.timeIn)}`
+    );
+  } else {
+    setText(lastVisitEl, 'No visits yet');
+  }
+
+  if (heatmapEl && typeof renderHeatmap === 'function') {
+    const total = renderHeatmap(
+      heatmapEl,
+      data.today,
+      data.heatmap,
+      12
+    );
+
+    heatmapEl.setAttribute(
+      'aria-label',
+      `${total} visit${total === 1 ? '' : 's'} in the last 12 weeks`
+    );
+  }
+
+  renderList(filteredVisits);
+}
 
   // 5. Ask the server for a month (no month = this month)
   let showedData = false;
@@ -162,8 +199,32 @@
   }
 
   // 6. Month buttons (taps before the first answer arrives are ignored)
-  if (prevBtn) prevBtn.addEventListener('click', () => { if (currentMonth) load(shiftMonth(currentMonth, -1)); });
-  if (nextBtn) nextBtn.addEventListener('click', () => { if (currentMonth) load(shiftMonth(currentMonth, 1)); });
+  if (prevBtn)
+  prevBtn.addEventListener('click', () => {
+    if (!currentMonth) return;
+
+    selectedDate = '';
+
+    if (dateInput) {
+      dateInput.value = '';
+    }
+
+    load(shiftMonth(currentMonth, -1));
+  });
+
+  if (nextBtn)
+  nextBtn.addEventListener('click', () => {
+    if (!currentMonth) return;
+
+    selectedDate = '';
+
+    if (dateInput) {
+      dateInput.value = '';
+    }
+
+    load(shiftMonth(currentMonth, 1));
+  });
+  
   function updateDateLabel() {
         const today = todayManila();
         dateLabel.textContent = (currentDate === today ? 'Today, ' : '') + formatDay(currentDate);
@@ -180,15 +241,20 @@
         });
 
         dateInput.addEventListener('change', () => {
-            const picked = dateInput.value;                    // "YYYY-MM-DD", or "" if the admin cleared it
-            if (!picked || picked > todayManila()) {           // nothing, or a day in the future: keep the current day
-                dateInput.value = currentDate;
+            const picked = dateInput.value;
+
+                if (!picked) {
+                selectedDate = '';
+                load(currentMonth);
                 return;
-            }
-            currentDate = picked;
-            updateDateLabel();
-            loadAttendance();
-        });
+              }
+
+                selectedDate = picked;
+
+            const pickedMonth = picked.slice(0, 7);
+
+            load(pickedMonth);
+});
     }
 
   // 7. Keep the page fresh: every 30 seconds, and the moment the person comes back to the tab
