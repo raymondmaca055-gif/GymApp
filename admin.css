@@ -814,7 +814,6 @@ body.user-dashboard  { --role-accent: #4ade80; }
   transition: margin-left 0.3s;
 }
 
-/* same title as every other page */
 .attendance-board header h1 {
   margin: 0 0 22px;
   padding: 18px 0 0;
@@ -824,16 +823,65 @@ body.user-dashboard  { --role-accent: #4ade80; }
   line-height: 1.1;
   color: var(--yellow);
 }
+attendance-table th {
+  text-align: left;
+  padding: 8px 12px;
+}
 
-/* search row: search field + "All visits" gray button */
+.sort-btn {
+  background: transparent;
+  color: #f5e612;               
+  border: 1px solid #f5e612;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: inherit;         
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.sort-btn:hover {
+  background: #f5e612;
+  color: #3a2528;               
+}
+
+.sort-btn:focus-visible {
+  outline: 2px solid #f5e612;
+  outline-offset: 2px;
+}
+
+.sort-arrow {
+  margin-left: 4px;
+  font-size: 0.75em;
+}
 .attendance-board .search-container { margin-bottom: 18px; }
 .attendance-board .btn-member {
   width: 190px;
   background: var(--btn-gray);
   color: var(--yellow);
 }
+#status-filter {
+  background: transparent;
+  color: #f5e612;
+  border: 1px solid #f5e612;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
 
-/* 3 stat cards (Visits / Inside Now / Auto-closed) */
+#status-filter:hover,
+#status-filter:focus-visible {
+  outline: none;
+  background: rgba(245, 230, 18, 0.1);
+}
+
+#status-filter option {
+  background: #3a2528;
+  color: #f5e612;
+}
+
 .attendance-board .content {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 11px;

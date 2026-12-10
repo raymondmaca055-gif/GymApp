@@ -42,23 +42,35 @@
 
     let membersById = {};   // the last list we loaded, so Edit can fill the form without asking the server again
         // ---------- Sorting (click a column title; click again to flip the direction) ----------
-    let lastList = [];          // the last list from the server, so sorting does not need a new request
+        // ---------- Filter + sort (the dropdown and the column titles) ----------
+    let lastList = [];          // the last list from the server (already narrowed by the search box)
     let sortKey = 'name';       // 'name' | 'expiry' | 'status'
     let sortDir = 1;            // 1 = ascending, -1 = descending
 
     const STATUS_ORDER = { active: 0, grace: 1, expired: 2, deactivated: 3 };
 
-    function sortList(list) {
-        return [...list].sort((a, b) => {
+    // The 3 dropdown groups. Grace counts as Expired. Deactivated is ONLY accounts the admin switched off.
+    function groupOf(m) {
+        const shown = displayStatus(m);
+        return shown === 'grace' ? 'expired' : shown;     // 'active' | 'expired' | 'deactivated'
+    }
+
+    // Dropdown filter first, then sort. The search box already filtered lastList on the server,
+    // so search + dropdown + sort all work together.
+    function visibleList() {
+        const wanted = statusFilter ? statusFilter.value : '';
+        const filtered = wanted ? lastList.filter((m) => groupOf(m) === wanted) : lastList;
+
+        return [...filtered].sort((a, b) => {
             let result;
             if (sortKey === 'expiry') {
                 result = (a.membershipExpiry || '').localeCompare(b.membershipExpiry || '');   // "YYYY-MM-DD" sorts correctly as text
             } else if (sortKey === 'status') {
-                result = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
+                result = STATUS_ORDER[displayStatus(a)] - STATUS_ORDER[displayStatus(b)];
             } else {
                 result = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
             }
-            if (result === 0) result = a.name.localeCompare(b.name);                              // tie: A to Z by name
+            if (result === 0) result = a.name.localeCompare(b.name);       // tie: A to Z by name
             return result * sortDir;
         });
     }
@@ -79,7 +91,7 @@
                 sortDir = 1;
             }
             updateSortArrows();
-            renderMembers(sortList(lastList));
+            renderMembers(visibleList());
         });
     });
     // ---------- 2. Small helpers ----------
@@ -180,17 +192,17 @@
 
     let latestRequest = 0;   // numbers each list request, so a slow OLD answer can never overwrite a newer one
 
-    async function loadMembers() {
+        async function loadMembers() {
         const mine = ++latestRequest;
         try {
             const params = new URLSearchParams();
             if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
-            if (statusFilter && statusFilter.value) params.set('status', statusFilter.value);
+            // the status dropdown is NOT sent to the server: visibleList() applies it in the browser
 
             const data = await api('/api/admin/members?' + params.toString());
             if (mine !== latestRequest) return;          // a newer search started meanwhile: ignore this old answer
             lastList = data.members;
-            renderMembers(sortList(lastList));
+            renderMembers(visibleList());
         } catch (error) {
             if (mine !== latestRequest) return;
             listNote.textContent = error.message;
@@ -204,8 +216,7 @@
         clearTimeout(searchTimer);
         searchTimer = setTimeout(loadMembers, 300);
     });
-    if (statusFilter) statusFilter.addEventListener('change', loadMembers);
-
+     if (statusFilter) statusFilter.addEventListener('change', () => renderMembers(visibleList()));
     // ---------- 5. One form, two modes ----------
     // memberIdInput empty -> "Add" (POST). Filled -> "Edit" (PUT).
     function setAddMode() {
@@ -317,8 +328,8 @@
     // The dashboard's search results link here as admin_member.html?search=..., so show that search in the box first.
     const startSearch = new URLSearchParams(window.location.search).get('search');
     if (startSearch) searchInput.value = startSearch;
-    
     updateSortArrows();
+
     setAddMode();
     loadMembers();
 })();
