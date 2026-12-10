@@ -21,6 +21,55 @@ for (const name of ['MONGO_URI', 'JWT_SECRET']) {
 const app = express();
 
 app.use(express.json());
+//LIMIT YUNG SENDS NG REQUEST
+function rateLimit({ windowMs, max, key, message }) {
+    const hits = new Map();                                   // key -> { count, resetAt }
+
+    // forget old entries, so the Map cannot grow forever
+    setInterval(() => {
+        const now = Date.now();
+        for (const [k, entry] of hits) if (entry.resetAt <= now) hits.delete(k);
+    }, windowMs).unref();
+
+    return (req, res, next) => {
+        const id = key ? key(req) : req.ip;
+        const now = Date.now();
+
+        let entry = hits.get(id);
+        if (!entry || entry.resetAt <= now) {
+            entry = { count: 0, resetAt: now + windowMs };
+            hits.set(id, entry);
+        }
+        entry.count++;
+
+        if (entry.count > max) {
+            const retryAfter = Math.ceil((entry.resetAt - now) / 1000);
+            res.set('Retry-After', String(retryAfter));
+            return res.status(429).json({
+                message: message || `Too many requests. Please wait ${retryAfter} second(s) and try again.`
+            });
+        }
+        next();
+    };
+}
+
+//STOPS THE FLOOD BEFORE ANYTHING ELSE RUN
+app.use('/api', rateLimit({ windowMs: 60 * 1000, max: 300 }));
+
+const loginLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    key: (req) => req.ip + ':' + cleanEmail((req.body || {}).email),
+    message: 'Too many login attempts. Please try again in a few minutes.'
+});
+
+const attendanceLimit = rateLimit({
+    windowMs: 10 * 1000,
+    max: 8,
+    key: (req) => String(req.user._id),
+    message: 'You are going too fast. Please wait a few seconds.'
+});
+
 app.use((req, res, next) => {
     const p = req.path.toLowerCase();
     const blocked = ['/server.js', '/models.js', '/package.json', '/package-lock.json', '/readme.md', '/.env'];
@@ -150,7 +199,7 @@ if (process.env.ALLOW_DEV_REGISTER === 'true') {
 // ==========================================
 // LOGIN ROUTE
 // ==========================================
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', loginLimit, async (req, res) => {
     try {
         // email that was tried. They are removed on purpose (data privacy).
         const body = req.body || {};
@@ -1081,7 +1130,7 @@ app.get('/api/member/routine', authRequired, activeMemberOnly, async (req, res) 
 
 // SERVER: MEMBER ATTENDANCE ROUTE (History and yung HeatMap)
 
-app.get('/api/me/attendance', authRequired, activeMemberOnly, async (req, res) => {
+app.get('/api/me/attendance', authRequired, activeMemberOnly, attendanceLimit, async (req, res) => {
     try {
         if (req.user.role !== 'member') {
             return res.status(403).json({ message: 'Members Only' });
