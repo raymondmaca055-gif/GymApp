@@ -309,7 +309,7 @@ function validateMemberBody(body) {
     }
 
 
-    return { data: { name, email, membershipStart, membershipExpiry, birthdate, heightCm } };
+    return { data: { name, email, membershipStart, membershipExpiry, birthdate } };
 }
 
 function validPassword(value) {

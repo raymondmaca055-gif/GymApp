@@ -41,7 +41,47 @@
     const cancelBtn      = $('cancel-edit');
 
     let membersById = {};   // the last list we loaded, so Edit can fill the form without asking the server again
+        // ---------- Sorting (click a column title; click again to flip the direction) ----------
+    let lastList = [];          // the last list from the server, so sorting does not need a new request
+    let sortKey = 'name';       // 'name' | 'expiry' | 'status'
+    let sortDir = 1;            // 1 = ascending, -1 = descending
 
+    const STATUS_ORDER = { active: 0, grace: 1, expired: 2, deactivated: 3 };
+
+    function sortList(list) {
+        return [...list].sort((a, b) => {
+            let result;
+            if (sortKey === 'expiry') {
+                result = (a.membershipExpiry || '').localeCompare(b.membershipExpiry || '');   // "YYYY-MM-DD" sorts correctly as text
+            } else if (sortKey === 'status') {
+                result = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
+            } else {
+                result = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+            }
+            if (result === 0) result = a.name.localeCompare(b.name);                              // tie: A to Z by name
+            return result * sortDir;
+        });
+    }
+
+    function updateSortArrows() {
+        document.querySelectorAll('.sort-btn').forEach((btn) => {
+            const arrow = btn.querySelector('.sort-arrow');
+            arrow.textContent = btn.dataset.sort === sortKey ? (sortDir === 1 ? '▲' : '▼') : '';
+        });
+    }
+
+    document.querySelectorAll('.sort-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (sortKey === btn.dataset.sort) {
+                sortDir = -sortDir;                 // same column again: flip the direction
+            } else {
+                sortKey = btn.dataset.sort;         // new column: start ascending
+                sortDir = 1;
+            }
+            updateSortArrows();
+            renderMembers(sortList(lastList));
+        });
+    });
     // ---------- 2. Small helpers ----------
     const todayManila = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
 
@@ -149,7 +189,8 @@
 
             const data = await api('/api/admin/members?' + params.toString());
             if (mine !== latestRequest) return;          // a newer search started meanwhile: ignore this old answer
-            renderMembers(data.members);
+            lastList = data.members;
+            renderMembers(sortList(lastList));
         } catch (error) {
             if (mine !== latestRequest) return;
             listNote.textContent = error.message;
@@ -276,7 +317,8 @@
     // The dashboard's search results link here as admin_member.html?search=..., so show that search in the box first.
     const startSearch = new URLSearchParams(window.location.search).get('search');
     if (startSearch) searchInput.value = startSearch;
-
+    
+    updateSortArrows();
     setAddMode();
     loadMembers();
 })();
